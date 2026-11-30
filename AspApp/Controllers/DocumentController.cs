@@ -67,7 +67,7 @@ public class DocumentController : ControllerBase
             return NotFound(new { message = "Document not found!" });
         }
 
-        return Ok(_bsonManager.BsonToJson(bsonDoc));
+        return Ok(_bsonManager.BsonToDictionary(bsonDoc));
     }
 
     [HttpPost]
@@ -118,7 +118,7 @@ public class DocumentController : ControllerBase
             return NotFound(new { message = "Document not found!" });
         }
 
-        return Ok(_bsonManager.BsonToJson(bsonDoc));
+        return Ok(_bsonManager.BsonToDictionary(bsonDoc));
     }
 
 }

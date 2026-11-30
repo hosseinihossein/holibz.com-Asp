@@ -37,7 +37,7 @@ public class ElementManager
         await _appDb.SaveChangesAsync();
 
         // mongodb
-        BsonDocument bsonDoc;
+        /*BsonDocument bsonDoc;
         if (model.File is not null)
         {
             string fileLinkPath = await SaveFileAndGetUrl(model.File);
@@ -55,18 +55,18 @@ public class ElementManager
         }
         else
         {
-            bsonDoc = new BsonDocument()
-            {
-                { "_id", new BsonBinaryData(newElement.Id, GuidRepresentation.Standard) },
-                { "ownerId", new BsonBinaryData(newElement.OwnerId, GuidRepresentation.Standard) },
-                { "parentDocumentId", new BsonBinaryData(newElement.ParentDocumentId, GuidRepresentation.Standard) },
-                { "type", new BsonString(model.Type) },
-                { "value", new BsonString(model.Value ?? string.Empty) },
-                { "order", new BsonInt32(model.Order) },
-                { "createdAt", new BsonDateTime(DateTime.UtcNow) },
-                //{ "lastUpdatedAt", new BsonDateTime(DateTime.UtcNow) },
-            };
-        }
+        }*/
+        BsonDocument bsonDoc = new BsonDocument()
+        {
+            { "_id", new BsonBinaryData(newElement.Id, GuidRepresentation.Standard) },
+            { "ownerId", new BsonBinaryData(newElement.OwnerId, GuidRepresentation.Standard) },
+            { "parentDocumentId", new BsonBinaryData(newElement.ParentDocumentId, GuidRepresentation.Standard) },
+            { "type", new BsonString(model.Type) },
+            { "value", new BsonString(model.Value ?? string.Empty) },
+            { "order", new BsonInt32(model.Order) },
+            { "createdAt", new BsonDateTime(DateTime.UtcNow) },
+            //{ "lastUpdatedAt", new BsonDateTime(DateTime.UtcNow) },
+        };
 
         if (!string.IsNullOrWhiteSpace(model.Title))
         {
@@ -76,13 +76,13 @@ public class ElementManager
         await _docCollection.InsertOneAsync(bsonDoc);
     }
 
-    public async Task<string> SaveFileAndGetUrl(IFormFile file)
+    public async Task<string> SaveFileAndGetUrl(Element_ElementFile_FormModel formModel)
     {
-        string fileName = Guid.NewGuid().ToString("D") + ".webp";
+        string fileName = formModel.UploadId + ".chunks";
         string fileFullPath = Path.Combine(_storageManager.ElementFileDirInfo.FullName, fileName);
-        using (FileStream fs = System.IO.File.Create(fileFullPath))
+        using (FileStream fs = new FileStream(fileFullPath, FileMode.Append, FileAccess.Write))
         {
-            await file.CopyToAsync(fs);
+            await formModel.ChunkBlob.CopyToAsync(fs);
         }
 
         return Path.Combine(
@@ -119,7 +119,6 @@ public class ElementManager_NewElement_Model : Element_NewElement_FormModel
         ParentDocumentId = formModel.ParentDocumentId;
         Title = formModel.Title;
         Value = formModel.Value;
-        File = formModel.File;
         Order = formModel.Order;
         Type = formModel.Type;
         Owner = owner;

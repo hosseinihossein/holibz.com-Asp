@@ -89,8 +89,54 @@ public class BsonManager
         return await findFluent.FirstOrDefaultAsync();
     }
 
+    public async Task<List<BsonDocument>> GetAllBsonDoc(
+        IMongoCollection<BsonDocument> mongoCollection,
+        Dictionary<string, object> conditions,
+        string[]? projectItems = null
+    )
+    {
+        List<FilterDefinition<BsonDocument>> filterList = [];
+        foreach (var kv in conditions)
+        {
+            var bsonValue = SimpleTypesToBsonValue(kv.Value);
+            if (bsonValue is not null)
+            {
+                filterList.Add(Builders<BsonDocument>.Filter.Eq(kv.Key, bsonValue));
+            }
+        }
+        var filter = Builders<BsonDocument>.Filter.And(filterList);
 
-    public Dictionary<string, object?> BsonToJson(BsonDocument bsonDoc)
+        IFindFluent<BsonDocument, BsonDocument> findFluent = mongoCollection.Find(filter);
+
+        if (projectItems is not null && projectItems.Length > 0)
+        {
+            ProjectionDefinition<BsonDocument>? projection = null;
+            foreach (string item in projectItems)
+            {
+                if (!string.IsNullOrWhiteSpace(item))
+                {
+                    if (projection is null)
+                    {
+                        projection = Builders<BsonDocument>.Projection.Include(item);
+                    }
+                    else
+                    {
+                        projection = projection.Include(item);
+                    }
+                }
+            }
+
+            if (projection is not null)
+            {
+                findFluent = findFluent.Project<BsonDocument>(projection);
+            }
+        }
+
+        return await findFluent.ToListAsync();
+    }
+
+
+    public Dictionary<string, object?> BsonToDictionary(BsonDocument bsonDoc)
     {
         Dictionary<string, object?> dictionary = [];
 

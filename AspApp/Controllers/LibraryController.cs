@@ -53,7 +53,7 @@ public class LibraryController : ControllerBase
             return NotFound(new { message = "Library not found!" });
         }
 
-        return Ok(_bsonManager.BsonToJson(bsonDoc));
+        return Ok(_bsonManager.BsonToDictionary(bsonDoc));
     }
 
     [HttpGet]

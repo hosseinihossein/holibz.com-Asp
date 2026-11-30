@@ -100,7 +100,7 @@ public class ShelfController : ControllerBase
             return NotFound(new { message = "Shelf not found!" });
         }
 
-        return Ok(_bsonManager.BsonToJson(bsonDoc));
+        return Ok(_bsonManager.BsonToDictionary(bsonDoc));
     }
 
     [HttpPost]

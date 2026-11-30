@@ -54,7 +54,7 @@ public class UserProfileController : ControllerBase
             return NotFound(new { message = "User not found!" });
         }
 
-        return Ok(_bsonManager.BsonToJson(bsonDoc));
+        return Ok(_bsonManager.BsonToDictionary(bsonDoc));
     }
 
     [HttpGet]
