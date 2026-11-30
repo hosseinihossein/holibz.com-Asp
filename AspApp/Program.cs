@@ -24,7 +24,7 @@ public class Program
         builder.WebHost.ConfigureKestrel(options =>
         {
             options.Listen(IPAddress.Any, 80);
-            options.Limits.MaxRequestBodySize = 16 * 1024;// 16 KB
+            //options.Limits.MaxRequestBodySize = 16 * 1024;// 16 KB
         });
 
 

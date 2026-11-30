@@ -14,6 +14,7 @@ public class Application_DbContext : DbContext
     public DbSet<App_Library_DbModel> Libraries { get; set; }
     public DbSet<App_Shelf_DbModel> Shelves { get; set; }
     public DbSet<App_Document_DbModel> Documents { get; set; }
+    public DbSet<App_Element_DbModel> Elements { get; set; }
 
     //*********** join tables ***********
     public DbSet<App_ParentLibrary_ChildShelf_DbModel> ParentLib_ChildShelf_Rels { get; set; }
@@ -42,6 +43,12 @@ public class Application_DbContext : DbContext
         .HasMany(u => u.Documents)
         .WithOne(d => d.Owner)
         .HasForeignKey(d => d.OwnerId)
+        .IsRequired(true);
+        //*********** User-Elements One-To-Many *********
+        modelBuilder.Entity<App_User_DbModel>()
+        .HasMany(u => u.Elements)
+        .WithOne(e => e.Owner)
+        .HasForeignKey(e => e.OwnerId)
         .IsRequired(true);
 
         //************************** Library ***************************
@@ -73,6 +80,12 @@ public class Application_DbContext : DbContext
         .WithOne(pSh => pSh.Document)
         .HasForeignKey(pSh => pSh.DocumentId)
         .IsRequired(true);
+        //*********** Document-ChildElements One-To-Many *********
+        modelBuilder.Entity<App_Document_DbModel>()
+        .HasMany(d => d.Elements)
+        .WithOne(e => e.ParentDocument)
+        .HasForeignKey(e => e.ParentDocumentId)
+        .IsRequired(true);
 
         //************************** ParentLib_ChildShelf ***************************
         modelBuilder.Entity<App_ParentLibrary_ChildShelf_DbModel>()
@@ -92,17 +105,18 @@ public class App_User_DbModel
     [Key]
     [DatabaseGenerated(DatabaseGeneratedOption.None)]
     public Guid Id { get; set; }
-    public DateTime CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<App_Library_DbModel> Libraries { get; set; } = [];
     public ICollection<App_Shelf_DbModel> Shelves { get; set; } = [];
     public ICollection<App_Document_DbModel> Documents { get; set; } = [];
+    public ICollection<App_Element_DbModel> Elements { get; set; } = [];
 }
 public class App_Library_DbModel
 {
     [Key]
     public Guid Id { get; set; }
-    public DateTime CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public Guid OwnerId { get; set; }
     public App_User_DbModel Owner { get; set; } = null!;
@@ -113,7 +127,7 @@ public class App_Shelf_DbModel
 {
     [Key]
     public Guid Id { get; set; }
-    public DateTime CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public Guid OwnerId { get; set; }
     public App_User_DbModel Owner { get; set; } = null!;
@@ -126,19 +140,28 @@ public class App_Document_DbModel
 {
     [Key]
     public Guid Id { get; set; }
-    public DateTime CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public Guid OwnerId { get; set; }
     public App_User_DbModel Owner { get; set; } = null!;
 
     public ICollection<App_ParentShelf_ChildDocument_DbModel> ParentShelves { get; set; } = [];
+    public ICollection<App_Element_DbModel> Elements { get; set; } = [];
 }
 
-/*public class Library_Element_DbModel
+public class App_Element_DbModel
 {
     [Key]
-    public Guid Id {get;set;}
-}*/
+    public Guid Id { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    //public DateTime LastUpdatedAt { get; set; } = DateTime.UtcNow;
+
+    public Guid OwnerId { get; set; }
+    public App_User_DbModel Owner { get; set; } = null!;
+
+    public Guid ParentDocumentId { get; set; }
+    public App_Document_DbModel ParentDocument { get; set; } = null!;
+}
 
 // ********** join tables **********
 public class App_ParentLibrary_ChildShelf_DbModel
