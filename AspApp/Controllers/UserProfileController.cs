@@ -21,19 +21,22 @@ public class UserProfileController : ControllerBase
     readonly IMongoCollection<BsonDocument> _profileCollection;
     readonly UserAccountManager _userAccManager;
     readonly BsonManager _bsonManager;
+    readonly StorageManager _storageManager;
 
     public UserProfileController(
         //ILogger<UserProfileController> logger,
         IMongoDatabase mongoDb,
         MongoDbConfigs mongoDbConfigs,
         UserAccountManager userAccManager,
-        BsonManager bsonManager
+        BsonManager bsonManager,
+        StorageManager storageManager
     )
     {
         //_logger = logger;
         _profileCollection = mongoDb.GetCollection<BsonDocument>(mongoDbConfigs.ProfileCollection);
         _userAccManager = userAccManager;
         _bsonManager = bsonManager;
+        _storageManager = storageManager;
     }
 
 
@@ -99,8 +102,6 @@ public class UserProfileController : ControllerBase
             return BadRequest(ModelState);
         }
 
-        string avatarLinkPath = await _userAccManager.SaveAvatarAndGetUrl(formModel.UserImageFile);
-
         BsonDocument? bsonDoc = await _bsonManager.GetFirstBsonDoc(_profileCollection, userGuid, ["avatarUrl"]);
         if (bsonDoc is null)
         {
@@ -114,15 +115,18 @@ public class UserProfileController : ControllerBase
             string oldAvatarUrl = bsonValue.AsString;
             if (string.IsNullOrWhiteSpace(oldAvatarUrl))
             {
-                _userAccManager.DeleteAvatarFile(oldAvatarUrl);
+                _storageManager.DeleteUserAvatar(userGuid);
             }
         }
+
+        // save new user avatar
+        string avatarUrlPath = await _storageManager.SaveUserAvatarAndGetUrl(userGuid, formModel.UserImageFile);
 
         //update avatarId for user profile document on mongodb
         var filter = Builders<BsonDocument>.Filter
         .Eq("_id", new BsonBinaryData(userGuid, GuidRepresentation.Standard));
 
-        var update = Builders<BsonDocument>.Update.Set("avatarUrl", new BsonString(avatarLinkPath));
+        var update = Builders<BsonDocument>.Update.Set("avatarUrl", new BsonString(avatarUrlPath));
 
         await _profileCollection.UpdateOneAsync(filter, update);
 
@@ -154,11 +158,11 @@ public class UserProfileController : ControllerBase
         //delete the avatar file and update database
         if (bsonDoc.TryGetValue("avatarUrl", out BsonValue bsonValue) && bsonValue.IsString)
         {
-            string avatarId = bsonValue.AsString;
-            if (string.IsNullOrWhiteSpace(avatarId))
+            string avatarUrl = bsonValue.AsString;
+            if (string.IsNullOrWhiteSpace(avatarUrl))
             {
                 //delete file
-                _userAccManager.DeleteAvatarFile(avatarId);
+                _storageManager.DeleteUserAvatar(userGuid);
 
                 //update mongodb
                 var filter = Builders<BsonDocument>.Filter

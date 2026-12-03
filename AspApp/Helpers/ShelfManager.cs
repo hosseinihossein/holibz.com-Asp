@@ -9,23 +9,17 @@ public class ShelfManager
 {
     readonly Application_DbContext _appDb;
     readonly IMongoCollection<BsonDocument> _shelfCollection;
-    readonly IWebHostEnvironment _env;
     readonly StorageManager _storageManager;
-    readonly BsonManager _bsonManager;
     public ShelfManager(
         Application_DbContext appDb,
         IMongoDatabase mongoAppDb,
         MongoDbConfigs mongoDbConfigs,
-        IWebHostEnvironment env,
-        StorageManager storageManager,
-        BsonManager bsonManager
+        StorageManager storageManager
     )
     {
         _appDb = appDb;
         _shelfCollection = mongoAppDb.GetCollection<BsonDocument>(mongoDbConfigs.ShelfCollection);
-        _env = env;
         _storageManager = storageManager;
-        _bsonManager = bsonManager;
     }
 
     public async Task CreateNewShelf(ShelfManager_NewShelf_Model model)
@@ -61,38 +55,11 @@ public class ShelfManager
 
         if (model.Image is not null)
         {
-            string imageLinkPath = await SaveImageAndGetUrl(model.Image);
+            string imageLinkPath = await _storageManager.SaveShelfImageAndGetUrl(model.Owner.Id, newShelf.Id, model.Image);
             bsonDoc.Add("imageUrl", new BsonString(imageLinkPath));
         }
 
         await _shelfCollection.InsertOneAsync(bsonDoc);
-    }
-
-    public async Task<string> SaveImageAndGetUrl(IFormFile imageFile)
-    {
-        string imageName = Guid.NewGuid().ToString("D") + ".webp";
-        string imageFileFullPath = Path.Combine(_storageManager.ShelfImageDirInfo.FullName, imageName);
-        using (FileStream fs = System.IO.File.Create(imageFileFullPath))
-        {
-            await imageFile.CopyToAsync(fs);
-        }
-
-        return Path.Combine(
-            "/" +
-            _storageManager.StorageDirInfo.Name,
-            _storageManager.ShelfImageDirInfo.Name,
-            imageName
-        );
-    }
-
-    public void DeleteImage(string imageUrl)
-    {
-        string imageFullPath = Path.Combine(_env.ContentRootPath, imageUrl);
-
-        if (File.Exists(imageFullPath))
-        {
-            File.Delete(imageFullPath);
-        }
     }
 
     public async Task IncreaseTotalNumberOfDocs(Guid shelfId)

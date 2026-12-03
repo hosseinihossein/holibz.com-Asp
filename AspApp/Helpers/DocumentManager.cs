@@ -9,21 +9,18 @@ public class DocumentManager
 {
     readonly Application_DbContext _appDb;
     readonly IMongoCollection<BsonDocument> _docCollection;
-    readonly IWebHostEnvironment _env;
     readonly StorageManager _storageManager;
     readonly ShelfManager _shelfManager;
     public DocumentManager(
         Application_DbContext appDb,
         IMongoDatabase mongoAppDb,
         MongoDbConfigs mongoDbConfigs,
-        IWebHostEnvironment env,
         StorageManager storageManager,
         ShelfManager shelfManager
     )
     {
         _appDb = appDb;
         _docCollection = mongoAppDb.GetCollection<BsonDocument>(mongoDbConfigs.DocumentCollection);
-        _env = env;
         _storageManager = storageManager;
         _shelfManager = shelfManager;
     }
@@ -61,7 +58,7 @@ public class DocumentManager
 
         if (model.Image is not null)
         {
-            string imageLinkPath = await SaveImageAndGetUrl(model.Image);
+            string imageLinkPath = await _storageManager.SaveDocumentImageAndGetUrl(model.Owner.Id, newDoc.Id, model.Image);
             bsonDoc.Add("imageUrl", new BsonString(imageLinkPath));
         }
 
@@ -70,36 +67,8 @@ public class DocumentManager
         // increment parentShelf.totaldocNumber
         await _shelfManager.IncreaseTotalNumberOfDocs(model.ParentShelfId);
     }
-
-    public async Task<string> SaveImageAndGetUrl(IFormFile imageFile)
-    {
-        string imageName = Guid.NewGuid().ToString("D") + ".webp";
-        string imageFileFullPath = Path.Combine(_storageManager.DocumentImageDirInfo.FullName, imageName);
-        using (FileStream fs = System.IO.File.Create(imageFileFullPath))
-        {
-            await imageFile.CopyToAsync(fs);
-        }
-
-        return Path.Combine(
-            "/" +
-            _storageManager.StorageDirInfo.Name,
-            _storageManager.DocumentImageDirInfo.Name,
-            imageName
-        );
-    }
-
-    public void DeleteImage(string imageUrl)
-    {
-        string imageFullPath = Path.Combine(_env.ContentRootPath, imageUrl);
-
-        if (File.Exists(imageFullPath))
-        {
-            File.Delete(imageFullPath);
-        }
-    }
-
-
 }
+
 public class DocumentManager_NewDoc_Model : Document_NewDoc_FormModel
 {
     public App_User_DbModel Owner { get; set; } = null!;

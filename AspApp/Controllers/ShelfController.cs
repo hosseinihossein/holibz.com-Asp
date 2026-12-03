@@ -20,18 +20,21 @@ public class ShelfController : ControllerBase
     readonly Application_DbContext _appDb;
     readonly ShelfManager _shelfManager;
     readonly BsonManager _bsonManager;
+    readonly StorageManager _storageManager;
     public ShelfController(
         IMongoDatabase mongoAppDb,
         MongoDbConfigs mongoDbConfigs,
         Application_DbContext appDb,
         ShelfManager shelfManager,
-        BsonManager bsonManager
+        BsonManager bsonManager,
+        StorageManager storageManager
     )
     {
         _shelfCollection = mongoAppDb.GetCollection<BsonDocument>(mongoDbConfigs.ShelfCollection);
         _appDb = appDb;
         _shelfManager = shelfManager;
         _bsonManager = bsonManager;
+        _storageManager = storageManager;
     }
 
     [HttpPost]
@@ -140,17 +143,17 @@ public class ShelfController : ControllerBase
             string imageUrl = imageUrlBsonValue.AsString;
             if (string.IsNullOrWhiteSpace(imageUrl))
             {
-                _shelfManager.DeleteImage(imageUrl);
+                _storageManager.DeleteShelfImage(userGuid, shelfGuid);
             }
         }
 
         // save new image and get it's url here because the lib's owner needs to be checked first
-        string imageLinkPath = await _shelfManager.SaveImageAndGetUrl(formModel.ImageFile);
+        string imageUrlPath = await _storageManager.SaveShelfImageAndGetUrl(userGuid, shelfGuid, formModel.ImageFile);
 
         //update avatarId for user profile document on mongodb
         var filter = Builders<BsonDocument>.Filter
         .Eq("_id", new BsonBinaryData(shelfGuid, GuidRepresentation.Standard));
-        var update = Builders<BsonDocument>.Update.Set("imageUrl", new BsonString(imageLinkPath));
+        var update = Builders<BsonDocument>.Update.Set("imageUrl", new BsonString(imageUrlPath));
         await _shelfCollection.UpdateOneAsync(filter, update);
 
         return Ok(new { success = true });
@@ -192,7 +195,7 @@ public class ShelfController : ControllerBase
             if (string.IsNullOrWhiteSpace(imageUrl))
             {
                 //delete file
-                _shelfManager.DeleteImage(imageUrl);
+                _storageManager.DeleteShelfImage(userGuid, shelfGuid);
 
                 //update mongodb
                 var filter = Builders<BsonDocument>.Filter

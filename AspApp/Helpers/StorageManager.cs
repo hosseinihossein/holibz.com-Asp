@@ -2,30 +2,223 @@ namespace AspApp.Helpers;
 
 public class StorageManager
 {
-    public DirectoryInfo StorageDirInfo { get; }
-    public DirectoryInfo UserAvatarDirInfo { get; }
-    public DirectoryInfo LibraryImageDirInfo { get; }
-    public DirectoryInfo ShelfImageDirInfo { get; }
-    public DirectoryInfo DocumentImageDirInfo { get; }
-    public DirectoryInfo ElementFileDirInfo { get; }
+    string _publicStoragePath;
+    string _privateStoragePath;
+    string _rootPath;
 
     public StorageManager(IWebHostEnvironment env)
     {
-        // Build the absolute paths sequentially
-        string storagePath = Path.Combine(env.ContentRootPath, "Storage");
-        string userAvatarPath = Path.Combine(storagePath, "UserAvatar");
-        string libImagePath = Path.Combine(storagePath, "LibraryImage");
-        string shelfImagePath = Path.Combine(storagePath, "ShelfImage");
-        string docImagePath = Path.Combine(storagePath, "DocumentImage");
-        string elementFilePath = Path.Combine(storagePath, "ElementFile");
+        _rootPath = env.ContentRootPath;
 
-        // 1. Create and set permissions step-by-step
-        // 2. Keep a reference to the target directory info
-        StorageDirInfo = Directory.CreateDirectory(storagePath);
-        UserAvatarDirInfo = Directory.CreateDirectory(userAvatarPath);
-        LibraryImageDirInfo = Directory.CreateDirectory(libImagePath);
-        ShelfImageDirInfo = Directory.CreateDirectory(shelfImagePath);
-        DocumentImageDirInfo = Directory.CreateDirectory(docImagePath);
-        ElementFileDirInfo = Directory.CreateDirectory(elementFilePath);
+        _publicStoragePath = Path.Combine(_rootPath, "PublicStorage");
+        Directory.CreateDirectory(_publicStoragePath);
+
+        _privateStoragePath = Path.Combine(_rootPath, "PrivateStorage");
+        Directory.CreateDirectory(_privateStoragePath);
     }
+
+
+    // ********** UserAccount **********
+    public DirectoryInfo UserDirectory(Guid userId)
+    {
+        string userPath = Path.Combine(_publicStoragePath, userId.ToString("D"));
+        return Directory.CreateDirectory(userPath);
+    }
+    public string UserAvatarPath(Guid userId)
+    {
+        string UserAvatarFullPath = Path.Combine(UserDirectory(userId).FullName, "avatar");
+        return Path.GetRelativePath(_rootPath, UserAvatarFullPath);
+    }
+    public async Task<string> SaveUserAvatarAndGetUrl(Guid userId, IFormFile imageFile)
+    {
+        string avatarPath = UserAvatarPath(userId);
+        using (FileStream fs = File.Create(avatarPath))
+        {
+            await imageFile.CopyToAsync(fs);
+        }
+        return "/" + avatarPath;
+    }
+    public void DeleteUserAvatar(Guid userId)
+    {
+        string avatarPath = UserAvatarPath(userId);
+        if (File.Exists(avatarPath))
+        {
+            File.Delete(avatarPath);
+        }
+    }
+
+
+    // ********** Library **********
+    public DirectoryInfo LibraryDirectory(Guid userId, Guid libId)
+    {
+        string LibraryPath =
+        Path.Combine(_publicStoragePath, userId.ToString("D"), "Libraries", libId.ToString("D"));
+        return Directory.CreateDirectory(LibraryPath);
+    }
+    public string LibraryImagePath(Guid userId, Guid libId)
+    {
+        string LibraryImageFullPath = Path.Combine(LibraryDirectory(userId, libId).FullName, "image");
+        return Path.GetRelativePath(_rootPath, LibraryImageFullPath);
+    }
+    public async Task<string> SaveLibraryImageAndGetUrl(Guid userId, Guid libId, IFormFile imageFile)
+    {
+        string imagePath = LibraryImagePath(userId, libId);
+        using (FileStream fs = File.Create(imagePath))
+        {
+            await imageFile.CopyToAsync(fs);
+        }
+        return "/" + imagePath;
+    }
+    public void DeleteLibraryImage(Guid userId, Guid libId)
+    {
+        string imagePath = LibraryImagePath(userId, libId);
+        if (File.Exists(imagePath))
+        {
+            File.Delete(imagePath);
+        }
+    }
+
+
+    // ********** Shelf **********
+    public DirectoryInfo ShelfDirectory(Guid userId, Guid shelfId)
+    {
+        string ShelfPath =
+        Path.Combine(_publicStoragePath, userId.ToString("D"), "Shelves", shelfId.ToString("D"));
+        return Directory.CreateDirectory(ShelfPath);
+    }
+    public string ShelfImagePath(Guid userId, Guid shelfId)
+    {
+        string ShelfImageFullPath = Path.Combine(ShelfDirectory(userId, shelfId).FullName, "image");
+        return Path.GetRelativePath(_rootPath, ShelfImageFullPath);
+    }
+    public async Task<string> SaveShelfImageAndGetUrl(Guid userId, Guid shelfId, IFormFile imageFile)
+    {
+        string imagePath = ShelfImagePath(userId, shelfId);
+        using (FileStream fs = System.IO.File.Create(imagePath))
+        {
+            await imageFile.CopyToAsync(fs);
+        }
+        return "/" + imagePath;
+    }
+    public void DeleteShelfImage(Guid userId, Guid shelfId)
+    {
+        string imagePath = ShelfImagePath(userId, shelfId);
+        if (File.Exists(imagePath))
+        {
+            File.Delete(imagePath);
+        }
+    }
+
+
+    // ********** Document **********
+    public DirectoryInfo DocumentDirectory(Guid userId, Guid docId)
+    {
+        string DocumentPath =
+        Path.Combine(_publicStoragePath, userId.ToString("D"), "Documents", docId.ToString("D"));
+        return Directory.CreateDirectory(DocumentPath);
+    }
+    public string DocumentImagePath(Guid userId, Guid docId)
+    {
+        string DocumentImageFullPath = Path.Combine(DocumentDirectory(userId, docId).FullName, "image");
+        return Path.GetRelativePath(_rootPath, DocumentImageFullPath);
+    }
+    public async Task<string> SaveDocumentImageAndGetUrl(Guid userId, Guid docId, IFormFile imageFile)
+    {
+        string imagePath = DocumentImagePath(userId, docId);
+        using (FileStream fs = System.IO.File.Create(imagePath))
+        {
+            await imageFile.CopyToAsync(fs);
+        }
+        return "/" + imagePath;
+    }
+    public void DeleteDocumentImage(Guid userId, Guid docId)
+    {
+        string imagePath = DocumentImagePath(userId, docId);
+        if (File.Exists(imagePath))
+        {
+            File.Delete(imagePath);
+        }
+    }
+
+
+    // ********** Element **********
+    public DirectoryInfo ElementDirectory(Guid userId, Guid elmntId)
+    {
+        string ElementPath =
+        Path.Combine(_privateStoragePath, userId.ToString("D"), "Elements", elmntId.ToString("D"));
+        return Directory.CreateDirectory(ElementPath);
+    }
+    public string ElementFilePath(Guid userId, Guid elmntId, string fileName)
+    {
+        string validFileName = GetValidFileName(fileName);
+        string ElementFileFullPath = Path.Combine(ElementDirectory(userId, elmntId).FullName, validFileName);
+        return Path.GetRelativePath(_rootPath, ElementFileFullPath);
+    }
+    public async Task<string> SaveElementFileAndGetUrl(Guid userId, Guid elmntId, string fileName, IFormFile chunkFileData)
+    {
+        string filePath = ElementFilePath(userId, elmntId, fileName);
+        if (("/" + filePath) == fileName)
+        {
+            using (FileStream fs = new FileStream(filePath, FileMode.Append, FileAccess.Write))
+            {
+                await chunkFileData.CopyToAsync(fs);
+            }
+        }
+        return "/" + filePath;
+    }
+    public void DeleteElementDirectory(Guid userId, Guid elmntId)
+    {
+        string ElementPath =
+        Path.Combine(_privateStoragePath, userId.ToString("D"), "Elements", elmntId.ToString("D"));
+        if (Directory.Exists(ElementPath))
+        {
+            Directory.Delete(ElementPath, true);
+        }
+    }
+
+
+
+
+
+
+
+
+
+    private string GetValidFileName(string rawFileName, int maxLength = 36)
+    {
+        // 1. Strip directory info and remove invalid OS characters
+        string fileName = Path.GetFileName(rawFileName);
+        char[] invalidChars = Path.GetInvalidFileNameChars();
+        string cleanName = string.Concat(fileName.Where(ch => !invalidChars.Contains(ch)));
+
+        // 2. Fallback if the name is empty or just dots
+        if (string.IsNullOrWhiteSpace(cleanName) || cleanName.Trim('.').Length == 0)
+        {
+            return "file";
+        }
+
+        // 3. Return early if it already fits within the limit
+        if (cleanName.Length <= maxLength)
+        {
+            return cleanName;
+        }
+
+        // 4. Separate the base name and extension so the extension isn't cut off
+        string extension = Path.GetExtension(cleanName);
+        string nameWithoutExt = Path.GetFileNameWithoutExtension(cleanName);
+
+        // Calculate how many characters are left for the base name
+        int maxBaseLength = maxLength - extension.Length;
+
+        // Edge case: If the extension itself is >= 24 characters, just hard-truncate
+        if (maxBaseLength <= 0)
+        {
+            return cleanName.Substring(0, maxLength);
+        }
+
+        // 5. Truncate the base name and reattach the extension
+        string truncatedName = nameWithoutExt.Substring(0, maxBaseLength);
+        return $"{truncatedName}{extension}";
+    }
+
 }

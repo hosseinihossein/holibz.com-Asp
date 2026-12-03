@@ -19,18 +19,21 @@ public class ElementController : ControllerBase
     readonly BsonManager _bsonManager;
     readonly Application_DbContext _appDb;
     readonly ElementManager _elmntManager;
+    readonly StorageManager _storageManager;
     public ElementController(
         IMongoDatabase mongoAppDb,
         MongoDbConfigs mongoDbConfigs,
         Application_DbContext appDb,
         BsonManager bsonManager,
-        ElementManager elmntManager
+        ElementManager elmntManager,
+        StorageManager storageManager
     )
     {
         _elementCollection = mongoAppDb.GetCollection<BsonDocument>(mongoDbConfigs.ElementCollection);
         _appDb = appDb;
         _bsonManager = bsonManager;
         _elmntManager = elmntManager;
+        _storageManager = storageManager;
     }
 
     [HttpGet]
@@ -99,15 +102,15 @@ public class ElementController : ControllerBase
         }
 
         ElementManager_NewElement_Model newElmnt_Model = new(formModel, user, parentDoc);
-        await _elmntManager.CreateNewElement(newElmnt_Model);
+        BsonDocument bsonDoc = await _elmntManager.CreateNewElement(newElmnt_Model);
 
-        return Ok(new { success = true });
+        return Ok(_bsonManager.BsonToDictionary(bsonDoc));
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize]
-    [RequestSizeLimit(6 * 1024 * 1024)] // 5 MB for file and 1 MB for other data
+    [RequestSizeLimit((1 * 1024 * 1024) + (128 * 1024))] // 1 MB for file and 128 KB for other data
     public async Task<IActionResult> SubmitFile([FromForm] Element_ElementFile_FormModel formModel)
     {
         if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
@@ -115,21 +118,134 @@ public class ElementController : ControllerBase
             ModelState.AddModelError("User", "Couldn't parse the user id!");
             return BadRequest(ModelState);
         }
-        var user = await _appDb.Users.FirstOrDefaultAsync(u => u.Id == userGuid);
-        if (user is null)
+
+        if (!Guid.TryParseExact(formModel.ElementId, "D", out Guid elmntGuid))
         {
-            ModelState.AddModelError("User", $"Couldn't find the user! userId: {userGuid}");
+            ModelState.AddModelError("Element", "Couldn't parse the Element id!");
             return BadRequest(ModelState);
         }
 
-        string fileUrl = await _elmntManager.SaveFileAndGetUrl(formModel);
+        if (!await _appDb.Elements.AnyAsync(e => e.Id == elmntGuid && e.OwnerId == userGuid))
+        {
+            ModelState.AddModelError("Element", "Couldn't find the Element!");
+            return BadRequest(ModelState);
+        }
+
+        string fileUrl = await _storageManager.SaveElementFileAndGetUrl(userGuid, elmntGuid, formModel.FileUrl, formModel.ChunkBlob);
+        if (fileUrl != formModel.FileUrl)
+        {
+            ModelState.AddModelError("FileUrl", "Couldn't validate the file url!");
+            return BadRequest(ModelState);
+        }
 
         if (formModel.ChunkIndex == formModel.TotalChunks - 1)
         {
-            return Ok(new { Completed = true, FileUrl = fileUrl });
+            return Ok(new { Completed = true });
         }
 
         return Ok(new { Completed = false, ChunkIndex = formModel.ChunkIndex });
     }
+
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize]
+    public async Task<IActionResult> SubmitChanges([FromForm] Element_Changes_FormModel formModel)
+    {
+        if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
+        {
+            ModelState.AddModelError("User", "Couldn't parse the user id!");
+            return BadRequest(ModelState);
+        }
+
+        // update mongodb
+        var idFilter = Builders<BsonDocument>.Filter
+        .Eq("_id", new BsonBinaryData(formModel.ElementId, GuidRepresentation.Standard));
+
+        var ownerFilter = Builders<BsonDocument>.Filter
+        .Eq("ownerId", new BsonBinaryData(userGuid, GuidRepresentation.Standard));
+
+        var filter = Builders<BsonDocument>.Filter.And(idFilter, ownerFilter);
+
+        UpdateDefinition<BsonDocument>? update = null;
+        if (formModel.Order is not null && formModel.Order.HasValue)
+        {
+            if (update is null)
+            {
+                update = Builders<BsonDocument>.Update.Set("order", new BsonInt32(formModel.Order.Value));
+            }
+            else
+            {
+                update = update.Set("order", new BsonInt32(formModel.Order.Value));
+            }
+        }
+        if (formModel.Title is not null)
+        {
+            if (update is null)
+            {
+                update = Builders<BsonDocument>.Update.Set("title", new BsonString(formModel.Title));
+            }
+            else
+            {
+                update = update.Set("title", new BsonString(formModel.Title));
+            }
+        }
+        if (formModel.Value is not null)
+        {
+            if (update is null)
+            {
+                update = Builders<BsonDocument>.Update.Set("value", new BsonString(formModel.Value));
+            }
+            else
+            {
+                update = update.Set("value", new BsonString(formModel.Value));
+            }
+        }
+        var result = await _elementCollection.UpdateOneAsync(filter, update);
+
+        if (result.IsAcknowledged && result.IsModifiedCountAvailable && result.ModifiedCount > 0)
+        {
+            return Ok(new { success = true });
+        }
+        return Ok(new { success = false });
+    }
+
+
+    [HttpDelete]
+    [ValidateAntiForgeryToken]
+    [Authorize]
+    public async Task<IActionResult> Delete([FromQuery][StringLength(36)] string elementId)
+    {
+        if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
+        {
+            ModelState.AddModelError("User", "Couldn't parse user id!");
+            return BadRequest(ModelState);
+        }
+
+        if (!Guid.TryParseExact(elementId, "D", out Guid elmntGuid))
+        {
+            ModelState.AddModelError("User", "Couldn't parse user id!");
+            return BadRequest(ModelState);
+        }
+
+        // delete the file
+        _storageManager.DeleteElementDirectory(userGuid, elmntGuid);
+
+        // delete on mongodb
+        var idFilter = Builders<BsonDocument>.Filter
+        .Eq("_id", new BsonBinaryData(elmntGuid, GuidRepresentation.Standard));
+
+        var ownerFilter = Builders<BsonDocument>.Filter
+        .Eq("ownerId", new BsonBinaryData(userGuid, GuidRepresentation.Standard));
+
+        var filter = Builders<BsonDocument>.Filter.And(idFilter, ownerFilter);
+        await _elementCollection.DeleteOneAsync(filter);
+
+        // remove from postgres
+        await _appDb.Elements.Where(e => e.Id == elmntGuid && e.OwnerId == userGuid).ExecuteDeleteAsync();
+
+        return Ok(new { success = true });
+    }
+
 
 }

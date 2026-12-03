@@ -21,19 +21,22 @@ public class LibraryController : ControllerBase
     readonly Application_DbContext _appDb;
     readonly LibraryManager _libraryManager;
     readonly BsonManager _bsonManager;
+    readonly StorageManager _storageManager;
 
     public LibraryController(
         IMongoDatabase mongoAppDb,
         MongoDbConfigs mongoDbConfigs,
         Application_DbContext appDb,
         LibraryManager libraryManager,
-        BsonManager bsonManager
+        BsonManager bsonManager,
+        StorageManager storageManager
     )
     {
         _libraryCollection = mongoAppDb.GetCollection<BsonDocument>(mongoDbConfigs.LibraryCollection);
         _appDb = appDb;
         _libraryManager = libraryManager;
         _bsonManager = bsonManager;
+        _storageManager = storageManager;
     }
 
 
@@ -101,7 +104,7 @@ public class LibraryController : ControllerBase
     [HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]
-    [RequestSizeLimit(256 * 1024)]
+    [RequestSizeLimit(256 * 1024)] // 120 KB plus extra other data
     public async Task<IActionResult> SubmitImage([FromForm] Library_SubmitImage_FormModel formModel)
     {
         string? userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -135,17 +138,17 @@ public class LibraryController : ControllerBase
             string imageUrl = imageUrlBsonValue.AsString;
             if (string.IsNullOrWhiteSpace(imageUrl))
             {
-                _libraryManager.DeleteImage(imageUrl);
+                _storageManager.DeleteLibraryImage(userGuid, libGuid);
             }
         }
 
         // save new image and get it's url here because the lib's owner needs to be checked first
-        string imageLinkPath = await _libraryManager.SaveImageAndGetUrl(formModel.ImageFile);
+        string imageUrlPath = await _storageManager.SaveLibraryImageAndGetUrl(userGuid, libGuid, formModel.ImageFile);
 
         //update avatarId for user profile document on mongodb
         var filter = Builders<BsonDocument>.Filter
         .Eq("_id", new BsonBinaryData(libGuid, GuidRepresentation.Standard));
-        var update = Builders<BsonDocument>.Update.Set("imageUrl", new BsonString(imageLinkPath));
+        var update = Builders<BsonDocument>.Update.Set("imageUrl", new BsonString(imageUrlPath));
         await _libraryCollection.UpdateOneAsync(filter, update);
 
         return Ok(new { success = true });
@@ -187,7 +190,7 @@ public class LibraryController : ControllerBase
             if (string.IsNullOrWhiteSpace(imageUrl))
             {
                 //delete file
-                _libraryManager.DeleteImage(imageUrl);
+                _storageManager.DeleteLibraryImage(userGuid, libGuid);
 
                 //update mongodb
                 var filter = Builders<BsonDocument>.Filter

@@ -10,19 +10,16 @@ public class LibraryManager
 {
     readonly Application_DbContext _appDb;
     readonly IMongoCollection<BsonDocument> _libraryCollection;
-    readonly IWebHostEnvironment _env;
     readonly StorageManager _storageManager;
     public LibraryManager(
         Application_DbContext appDb,
         IMongoDatabase mongoAppDb,
         MongoDbConfigs mongoDbConfigs,
-        IWebHostEnvironment env,
         StorageManager storageManager
     )
     {
         _appDb = appDb;
         _libraryCollection = mongoAppDb.GetCollection<BsonDocument>(mongoDbConfigs.LibraryCollection);
-        _env = env;
         _storageManager = storageManager;
     }
 
@@ -52,40 +49,12 @@ public class LibraryManager
 
         if (model.Image is not null)
         {
-            string imageLinkPath = await SaveImageAndGetUrl(model.Image);
+            string imageLinkPath = await _storageManager.SaveLibraryImageAndGetUrl(model.Owner.Id, newLib.Id, model.Image);
             bsonDoc.Add("imageUrl", new BsonString(imageLinkPath));
         }
 
         await _libraryCollection.InsertOneAsync(bsonDoc);
     }
-
-    public async Task<string> SaveImageAndGetUrl(IFormFile imageFile)
-    {
-        string imageName = Guid.NewGuid().ToString("D") + ".webp";
-        string imageFileFullPath = Path.Combine(_storageManager.LibraryImageDirInfo.FullName, imageName);
-        using (FileStream fs = File.Create(imageFileFullPath))
-        {
-            await imageFile.CopyToAsync(fs);
-        }
-
-        return Path.Combine(
-            "/" +
-            _storageManager.StorageDirInfo.Name,
-            _storageManager.LibraryImageDirInfo.Name,
-            imageName
-        );
-    }
-
-    public void DeleteImage(string imageUrl)
-    {
-        string imageFullPath = Path.Combine(_env.ContentRootPath, imageUrl);
-
-        if (File.Exists(imageFullPath))
-        {
-            File.Delete(imageFullPath);
-        }
-    }
-
 }
 
 public class LibraryManager_NewLib_Model : Library_NewLibrary_FormModel
