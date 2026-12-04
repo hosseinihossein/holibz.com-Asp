@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace AspApp.Migrations.Application_Db
 {
     [DbContext(typeof(Application_DbContext))]
-    [Migration("20261118054709_Initial")]
+    [Migration("20261204155340_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -42,6 +42,30 @@ namespace AspApp.Migrations.Application_Db
                     b.HasIndex("OwnerId");
 
                     b.ToTable("Documents");
+                });
+
+            modelBuilder.Entity("AspApp.Database.App_Element_DbModel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ParentDocumentId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
+
+                    b.HasIndex("ParentDocumentId");
+
+                    b.ToTable("Elements");
                 });
 
             modelBuilder.Entity("AspApp.Database.App_Library_DbModel", b =>
@@ -136,6 +160,25 @@ namespace AspApp.Migrations.Application_Db
                     b.Navigation("Owner");
                 });
 
+            modelBuilder.Entity("AspApp.Database.App_Element_DbModel", b =>
+                {
+                    b.HasOne("AspApp.Database.App_User_DbModel", "Owner")
+                        .WithMany("Elements")
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AspApp.Database.App_Document_DbModel", "ParentDocument")
+                        .WithMany("Elements")
+                        .HasForeignKey("ParentDocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Owner");
+
+                    b.Navigation("ParentDocument");
+                });
+
             modelBuilder.Entity("AspApp.Database.App_Library_DbModel", b =>
                 {
                     b.HasOne("AspApp.Database.App_User_DbModel", "Owner")
@@ -198,6 +241,8 @@ namespace AspApp.Migrations.Application_Db
 
             modelBuilder.Entity("AspApp.Database.App_Document_DbModel", b =>
                 {
+                    b.Navigation("Elements");
+
                     b.Navigation("ParentShelves");
                 });
 
@@ -216,6 +261,8 @@ namespace AspApp.Migrations.Application_Db
             modelBuilder.Entity("AspApp.Database.App_User_DbModel", b =>
                 {
                     b.Navigation("Documents");
+
+                    b.Navigation("Elements");
 
                     b.Navigation("Libraries");
 

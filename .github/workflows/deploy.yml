@@ -46,8 +46,8 @@ jobs:
             cp appsettings.json MyAspApp/appsettings.json
 
             # Create storage directories and set their permissions for named volumes
-            mkdir MyAspApp/Storage
-            chown 1654:1654 MyAspApp/Storage
+            mkdir MyAspApp/PublicStorage MyAspApp/PrivateStorage
+            chown 1654:1654 MyAspApp/PublicStorage MyAspApp/PrivateStorage
 
             # Stop and remove aspapp if it exists (ignoring failure if it doesn't)
             docker rm -f aspapp || true
@@ -62,6 +62,7 @@ jobs:
             docker run -d \
               --name aspapp \
               --network=my-bridge \
-              --mount type=bind,source=/opt/myApps/nginx/Storage,target=/MyAspApp/Storage \
+              --mount type=bind,source=/opt/myApps/nginx/Storage,target=/MyAspApp/PublicStorage \
+              --mount type=bind,source=/opt/myApps/AspApp/PrivateStorage,target=/MyAspApp/PrivateStorage \
               aspapp:1.0
           EOF

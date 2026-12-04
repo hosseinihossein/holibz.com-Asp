@@ -81,6 +81,32 @@ namespace AspApp.Migrations.Application_Db
                 });
 
             migrationBuilder.CreateTable(
+                name: "Elements",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    OwnerId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ParentDocumentId = table.Column<Guid>(type: "uuid", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Elements", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Elements_Documents_ParentDocumentId",
+                        column: x => x.ParentDocumentId,
+                        principalTable: "Documents",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_Elements_Users_OwnerId",
+                        column: x => x.OwnerId,
+                        principalTable: "Users",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "ParentLib_ChildShelf_Rels",
                 columns: table => new
                 {
@@ -134,6 +160,16 @@ namespace AspApp.Migrations.Application_Db
                 column: "OwnerId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Elements_OwnerId",
+                table: "Elements",
+                column: "OwnerId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Elements_ParentDocumentId",
+                table: "Elements",
+                column: "ParentDocumentId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Libraries_OwnerId",
                 table: "Libraries",
                 column: "OwnerId");
@@ -157,6 +193,9 @@ namespace AspApp.Migrations.Application_Db
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropTable(
+                name: "Elements");
+
             migrationBuilder.DropTable(
                 name: "ParentLib_ChildShelf_Rels");
 
