@@ -131,10 +131,10 @@ public class ElementController : ControllerBase
             return BadRequest(ModelState);
         }
 
-        string fileUrl = await _storageManager.SaveElementFileAndGetUrl(userGuid, elmntGuid, formModel.FileUrl, formModel.ChunkBlob);
-        if (fileUrl != formModel.FileUrl)
+        string validFileName = await _storageManager.SaveElementFileAndGetUrl(userGuid, elmntGuid, formModel.FileName, formModel.ChunkBlob);
+        if (validFileName != formModel.FileName)
         {
-            ModelState.AddModelError("FileUrl", "Couldn't validate the file url!");
+            ModelState.AddModelError("FileName", "Couldn't validate the file name!");
             return BadRequest(ModelState);
         }
 
@@ -172,7 +172,9 @@ public class ElementController : ControllerBase
         {
             if (update is null)
             {
-                update = Builders<BsonDocument>.Update.Set("order", new BsonInt32(formModel.Order.Value));
+                update = Builders<BsonDocument>.Update
+                .Set("order", new BsonInt32(formModel.Order.Value))
+                .Set("lastUpdatedAt", new BsonDateTime(DateTime.UtcNow));
             }
             else
             {
@@ -183,7 +185,9 @@ public class ElementController : ControllerBase
         {
             if (update is null)
             {
-                update = Builders<BsonDocument>.Update.Set("title", new BsonString(formModel.Title));
+                update = Builders<BsonDocument>.Update
+                .Set("title", new BsonString(formModel.Title))
+                .Set("lastUpdatedAt", new BsonDateTime(DateTime.UtcNow));
             }
             else
             {
@@ -194,7 +198,9 @@ public class ElementController : ControllerBase
         {
             if (update is null)
             {
-                update = Builders<BsonDocument>.Update.Set("value", new BsonString(formModel.Value));
+                update = Builders<BsonDocument>.Update
+                .Set("value", new BsonString(formModel.Value))
+                .Set("lastUpdatedAt", new BsonDateTime(DateTime.UtcNow));
             }
             else
             {

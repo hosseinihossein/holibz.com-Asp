@@ -10,6 +10,7 @@ public class ElementManager
     readonly Application_DbContext _appDb;
     readonly IMongoCollection<BsonDocument> _docCollection;
     readonly StorageManager _storageManager;
+    readonly string[] _fileTypes = ["img", "video", "voice", "file", "handdraw"];
     public ElementManager(
         Application_DbContext appDb,
         IMongoDatabase mongoAppDb,
@@ -34,6 +35,7 @@ public class ElementManager
         await _appDb.SaveChangesAsync();
 
         // mongodb
+        BsonDateTime bsonNow = new BsonDateTime(DateTime.UtcNow);
         BsonDocument bsonDoc = new BsonDocument()
         {
             { "_id", new BsonBinaryData(newElement.Id, GuidRepresentation.Standard) },
@@ -42,8 +44,8 @@ public class ElementManager
             { "type", new BsonString(model.Type) },
             //{ "value", new BsonString(model.Value) },
             { "order", new BsonInt32(model.Order) },
-            { "createdAt", new BsonDateTime(DateTime.UtcNow) },
-            //{ "lastUpdatedAt", new BsonDateTime(DateTime.UtcNow) },
+            { "createdAt", bsonNow },
+            { "lastUpdatedAt", bsonNow },
         };
 
         if (!string.IsNullOrWhiteSpace(model.Title))
@@ -51,15 +53,10 @@ public class ElementManager
             bsonDoc.Add("title", new BsonString(model.Title));
         }
 
-        if (model.Type == "img" ||
-        model.Type == "video" ||
-        model.Type == "voice" ||
-        model.Type == "file" ||
-        model.Type == "handdraw")
+        if (_fileTypes.Contains(model.Type))
         {
-            string filePath = _storageManager.ElementFilePath(model.Owner.Id, newElement.Id, model.Value);
-            string fileUrl = "/" + filePath;
-            bsonDoc.Add("value", new BsonString(fileUrl));
+            string validFileName = _storageManager.GetValidFileName(model.Value);
+            bsonDoc.Add("value", new BsonString(validFileName));
         }
         else
         {

@@ -22,7 +22,7 @@ public class Element_ElementFile_FormModel
 {
     public IFormFile ChunkBlob { get; set; } = null!;
     public string ElementId { get; set; } = null!;
-    public string FileUrl { get; set; } = null!;
+    public string FileName { get; set; } = null!;
     public int ChunkIndex { get; set; }
     public int TotalChunks { get; set; }
 }

@@ -154,17 +154,18 @@ public class StorageManager
         string ElementFileFullPath = Path.Combine(ElementDirectory(userId, elmntId).FullName, validFileName);
         return Path.GetRelativePath(_rootPath, ElementFileFullPath);
     }
-    public async Task<string> SaveElementFileAndGetUrl(Guid userId, Guid elmntId, string fileName, IFormFile chunkFileData)
+    public async Task<string> SaveElementFileAndGetUrl(Guid userId, Guid elmntId, string validFileName, IFormFile chunkFileData)
     {
-        string filePath = ElementFilePath(userId, elmntId, fileName);
-        if (("/" + filePath) == fileName)
+        string filePath = ElementFilePath(userId, elmntId, validFileName);
+        string validatedFileName = Path.GetFileName(filePath);
+        if (validatedFileName == validFileName)
         {
             using (FileStream fs = new FileStream(filePath, FileMode.Append, FileAccess.Write))
             {
                 await chunkFileData.CopyToAsync(fs);
             }
         }
-        return "/" + filePath;
+        return validatedFileName;
     }
     public void DeleteElementDirectory(Guid userId, Guid elmntId)
     {
@@ -184,7 +185,7 @@ public class StorageManager
 
 
 
-    private string GetValidFileName(string rawFileName, int maxLength = 36)
+    public string GetValidFileName(string rawFileName, int maxLength = 36)
     {
         // 1. Strip directory info and remove invalid OS characters
         string fileName = Path.GetFileName(rawFileName);
