@@ -120,7 +120,7 @@ public class UserProfileController : ControllerBase
         }
 
         // save new user avatar
-        string avatarUrlPath = await _storageManager.SaveUserAvatarAndGetUrl(userGuid, formModel.UserImageFile);
+        string avatarUrlPath = await _storageManager.SaveUserAvatar(userGuid, formModel.UserImageFile);
 
         //update avatarId for user profile document on mongodb
         var filter = Builders<BsonDocument>.Filter

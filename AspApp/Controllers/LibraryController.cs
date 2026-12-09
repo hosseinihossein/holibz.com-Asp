@@ -143,7 +143,7 @@ public class LibraryController : ControllerBase
         }
 
         // save new image and get it's url here because the lib's owner needs to be checked first
-        string imageUrlPath = await _storageManager.SaveLibraryImageAndGetUrl(userGuid, libGuid, formModel.ImageFile);
+        string imageUrlPath = await _storageManager.SaveLibraryImage(userGuid, libGuid, formModel.ImageFile);
 
         //update avatarId for user profile document on mongodb
         var filter = Builders<BsonDocument>.Filter

@@ -58,7 +58,7 @@ public class DocumentManager
 
         if (model.Image is not null)
         {
-            string imageLinkPath = await _storageManager.SaveDocumentImageAndGetUrl(model.Owner.Id, newDoc.Id, model.Image);
+            string imageLinkPath = await _storageManager.SaveDocumentImage(model.Owner.Id, newDoc.Id, model.Image);
             bsonDoc.Add("imageUrl", new BsonString(imageLinkPath));
         }
 

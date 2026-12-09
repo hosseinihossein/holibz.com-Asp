@@ -2,26 +2,22 @@ namespace AspApp.Helpers;
 
 public class StorageManager
 {
-    string _publicStoragePath;
-    string _privateStoragePath;
+    string _storagePath;
     string _rootPath;
 
     public StorageManager(IWebHostEnvironment env)
     {
         _rootPath = env.ContentRootPath;
 
-        _publicStoragePath = Path.Combine(_rootPath, "PublicStorage");
-        Directory.CreateDirectory(_publicStoragePath);
-
-        _privateStoragePath = Path.Combine(_rootPath, "PrivateStorage");
-        Directory.CreateDirectory(_privateStoragePath);
+        _storagePath = Path.Combine(_rootPath, "Storage");
+        Directory.CreateDirectory(_storagePath);
     }
 
 
     // ********** UserAccount **********
     public DirectoryInfo UserDirectory(Guid userId)
     {
-        string userPath = Path.Combine(_publicStoragePath, userId.ToString("D"));
+        string userPath = Path.Combine(_storagePath, userId.ToString("D"));
         return Directory.CreateDirectory(userPath);
     }
     public string UserAvatarPath(Guid userId)
@@ -29,14 +25,18 @@ public class StorageManager
         string UserAvatarFullPath = Path.Combine(UserDirectory(userId).FullName, "avatar");
         return Path.GetRelativePath(_rootPath, UserAvatarFullPath);
     }
-    public async Task<string> SaveUserAvatarAndGetUrl(Guid userId, IFormFile imageFile)
+    public async Task<SaveFile_ResultModel> SaveUserAvatar(Guid userId, IFormFile imageFile)
     {
         string avatarPath = UserAvatarPath(userId);
         using (FileStream fs = File.Create(avatarPath))
         {
             await imageFile.CopyToAsync(fs);
         }
-        return "/" + avatarPath;
+        return new SaveFile_ResultModel()
+        {
+            SizeKB = Math.Ceiling(imageFile.Length / 1024m),
+            ValidName = "avatar"
+        };
     }
     public void DeleteUserAvatar(Guid userId)
     {
@@ -52,7 +52,7 @@ public class StorageManager
     public DirectoryInfo LibraryDirectory(Guid userId, Guid libId)
     {
         string LibraryPath =
-        Path.Combine(_publicStoragePath, userId.ToString("D"), "Libraries", libId.ToString("D"));
+        Path.Combine(_storagePath, userId.ToString("D"), "Libraries", libId.ToString("D"));
         return Directory.CreateDirectory(LibraryPath);
     }
     public string LibraryImagePath(Guid userId, Guid libId)
@@ -60,14 +60,18 @@ public class StorageManager
         string LibraryImageFullPath = Path.Combine(LibraryDirectory(userId, libId).FullName, "image");
         return Path.GetRelativePath(_rootPath, LibraryImageFullPath);
     }
-    public async Task<string> SaveLibraryImageAndGetUrl(Guid userId, Guid libId, IFormFile imageFile)
+    public async Task<SaveFile_ResultModel> SaveLibraryImage(Guid userId, Guid libId, IFormFile imageFile)
     {
         string imagePath = LibraryImagePath(userId, libId);
         using (FileStream fs = File.Create(imagePath))
         {
             await imageFile.CopyToAsync(fs);
         }
-        return "/" + imagePath;
+        return new SaveFile_ResultModel()
+        {
+            SizeKB = Math.Ceiling(imageFile.Length / 1024m),
+            ValidName = "image"
+        };
     }
     public void DeleteLibraryImage(Guid userId, Guid libId)
     {
@@ -83,7 +87,7 @@ public class StorageManager
     public DirectoryInfo ShelfDirectory(Guid userId, Guid shelfId)
     {
         string ShelfPath =
-        Path.Combine(_publicStoragePath, userId.ToString("D"), "Shelves", shelfId.ToString("D"));
+        Path.Combine(_storagePath, userId.ToString("D"), "Shelves", shelfId.ToString("D"));
         return Directory.CreateDirectory(ShelfPath);
     }
     public string ShelfImagePath(Guid userId, Guid shelfId)
@@ -91,14 +95,18 @@ public class StorageManager
         string ShelfImageFullPath = Path.Combine(ShelfDirectory(userId, shelfId).FullName, "image");
         return Path.GetRelativePath(_rootPath, ShelfImageFullPath);
     }
-    public async Task<string> SaveShelfImageAndGetUrl(Guid userId, Guid shelfId, IFormFile imageFile)
+    public async Task<SaveFile_ResultModel> SaveShelfImage(Guid userId, Guid shelfId, IFormFile imageFile)
     {
         string imagePath = ShelfImagePath(userId, shelfId);
         using (FileStream fs = System.IO.File.Create(imagePath))
         {
             await imageFile.CopyToAsync(fs);
         }
-        return "/" + imagePath;
+        return new SaveFile_ResultModel()
+        {
+            SizeKB = Math.Ceiling(imageFile.Length / 1024m),
+            ValidName = "image"
+        };
     }
     public void DeleteShelfImage(Guid userId, Guid shelfId)
     {
@@ -114,7 +122,7 @@ public class StorageManager
     public DirectoryInfo DocumentDirectory(Guid userId, Guid docId)
     {
         string DocumentPath =
-        Path.Combine(_publicStoragePath, userId.ToString("D"), "Documents", docId.ToString("D"));
+        Path.Combine(_storagePath, userId.ToString("D"), "Documents", docId.ToString("D"));
         return Directory.CreateDirectory(DocumentPath);
     }
     public string DocumentImagePath(Guid userId, Guid docId)
@@ -122,14 +130,18 @@ public class StorageManager
         string DocumentImageFullPath = Path.Combine(DocumentDirectory(userId, docId).FullName, "image");
         return Path.GetRelativePath(_rootPath, DocumentImageFullPath);
     }
-    public async Task<string> SaveDocumentImageAndGetUrl(Guid userId, Guid docId, IFormFile imageFile)
+    public async Task<SaveFile_ResultModel> SaveDocumentImage(Guid userId, Guid docId, IFormFile imageFile)
     {
         string imagePath = DocumentImagePath(userId, docId);
         using (FileStream fs = System.IO.File.Create(imagePath))
         {
             await imageFile.CopyToAsync(fs);
         }
-        return "/" + imagePath;
+        return new SaveFile_ResultModel()
+        {
+            SizeKB = Math.Ceiling(imageFile.Length / 1024m),
+            ValidName = "image"
+        };
     }
     public void DeleteDocumentImage(Guid userId, Guid docId)
     {
@@ -145,7 +157,7 @@ public class StorageManager
     public DirectoryInfo ElementDirectory(Guid userId, Guid elmntId)
     {
         string ElementPath =
-        Path.Combine(_privateStoragePath, userId.ToString("D"), "Elements", elmntId.ToString("D"));
+        Path.Combine(_storagePath, userId.ToString("D"), "Elements", elmntId.ToString("D"));
         return Directory.CreateDirectory(ElementPath);
     }
     public string ElementFilePath(Guid userId, Guid elmntId, string fileName)
@@ -154,7 +166,7 @@ public class StorageManager
         string ElementFileFullPath = Path.Combine(ElementDirectory(userId, elmntId).FullName, validFileName);
         return Path.GetRelativePath(_rootPath, ElementFileFullPath);
     }
-    public async Task<string> SaveElementFileAndGetUrl(Guid userId, Guid elmntId, string validFileName, IFormFile chunkFileData)
+    public async Task<SaveFile_ResultModel> SaveElementFile(Guid userId, Guid elmntId, string validFileName, IFormFile chunkFileData)
     {
         string filePath = ElementFilePath(userId, elmntId, validFileName);
         string validatedFileName = Path.GetFileName(filePath);
@@ -165,12 +177,16 @@ public class StorageManager
                 await chunkFileData.CopyToAsync(fs);
             }
         }
-        return validatedFileName;
+        return new SaveFile_ResultModel()
+        {
+            SizeKB = Math.Ceiling(chunkFileData.Length / 1024m),
+            ValidName = validatedFileName,
+        };
     }
     public void DeleteElementDirectory(Guid userId, Guid elmntId)
     {
         string ElementPath =
-        Path.Combine(_privateStoragePath, userId.ToString("D"), "Elements", elmntId.ToString("D"));
+        Path.Combine(_storagePath, userId.ToString("D"), "Elements", elmntId.ToString("D"));
         if (Directory.Exists(ElementPath))
         {
             Directory.Delete(ElementPath, true);
@@ -182,8 +198,7 @@ public class StorageManager
 
 
 
-
-
+    // ******************* Valid File Name *******************
 
     public string GetValidFileName(string rawFileName, int maxLength = 36)
     {
@@ -222,4 +237,10 @@ public class StorageManager
         return $"{truncatedName}{extension}";
     }
 
+}
+
+public class SaveFile_ResultModel
+{
+    public decimal SizeKB { get; set; }
+    public string ValidName { get; set; } = null!;
 }

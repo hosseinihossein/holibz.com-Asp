@@ -49,7 +49,7 @@ public class LibraryManager
 
         if (model.Image is not null)
         {
-            string imageLinkPath = await _storageManager.SaveLibraryImageAndGetUrl(model.Owner.Id, newLib.Id, model.Image);
+            string imageLinkPath = await _storageManager.SaveLibraryImage(model.Owner.Id, newLib.Id, model.Image);
             bsonDoc.Add("imageUrl", new BsonString(imageLinkPath));
         }
 

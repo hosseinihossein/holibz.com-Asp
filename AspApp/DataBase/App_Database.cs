@@ -154,7 +154,6 @@ public class App_Element_DbModel
     [Key]
     public Guid Id { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    //public DateTime LastUpdatedAt { get; set; } = DateTime.UtcNow;
 
     public Guid OwnerId { get; set; }
     public App_User_DbModel Owner { get; set; } = null!;
@@ -180,3 +179,11 @@ public class App_ParentShelf_ChildDocument_DbModel
     public Guid DocumentId { get; set; }
     public App_Document_DbModel Document { get; set; } = null!;
 }
+
+
+// ********** Storage **********
+/*public class App_Storage_DbModel
+{
+    public string Root { get; set; } = null!;
+    public int SizeKB { get; set; }
+}*/

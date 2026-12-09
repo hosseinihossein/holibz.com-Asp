@@ -55,7 +55,7 @@ public class ShelfManager
 
         if (model.Image is not null)
         {
-            string imageLinkPath = await _storageManager.SaveShelfImageAndGetUrl(model.Owner.Id, newShelf.Id, model.Image);
+            string imageLinkPath = await _storageManager.SaveShelfImage(model.Owner.Id, newShelf.Id, model.Image);
             bsonDoc.Add("imageUrl", new BsonString(imageLinkPath));
         }
 

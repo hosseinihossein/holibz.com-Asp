@@ -131,7 +131,7 @@ public class ElementController : ControllerBase
             return BadRequest(ModelState);
         }
 
-        string validFileName = await _storageManager.SaveElementFileAndGetUrl(userGuid, elmntGuid, formModel.FileName, formModel.ChunkBlob);
+        string validFileName = await _storageManager.SaveElementFile(userGuid, elmntGuid, formModel.FileName, formModel.ChunkBlob);
         if (validFileName != formModel.FileName)
         {
             ModelState.AddModelError("FileName", "Couldn't validate the file name!");

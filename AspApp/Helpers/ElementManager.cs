@@ -8,7 +8,7 @@ namespace AspApp.Helpers;
 public class ElementManager
 {
     readonly Application_DbContext _appDb;
-    readonly IMongoCollection<BsonDocument> _docCollection;
+    readonly IMongoCollection<BsonDocument> _elementCollection;
     readonly StorageManager _storageManager;
     readonly string[] _fileTypes = ["img", "video", "voice", "file", "handdraw"];
     public ElementManager(
@@ -19,7 +19,7 @@ public class ElementManager
     )
     {
         _appDb = appDb;
-        _docCollection = mongoAppDb.GetCollection<BsonDocument>(mongoDbConfigs.ElementCollection);
+        _elementCollection = mongoAppDb.GetCollection<BsonDocument>(mongoDbConfigs.ElementCollection);
         _storageManager = storageManager;
     }
 
@@ -63,7 +63,7 @@ public class ElementManager
             bsonDoc.Add("value", new BsonString(model.Value));
         }
 
-        await _docCollection.InsertOneAsync(bsonDoc);
+        await _elementCollection.InsertOneAsync(bsonDoc);
 
         return bsonDoc;
     }
