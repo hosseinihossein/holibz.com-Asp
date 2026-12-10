@@ -23,7 +23,8 @@ public class StorageManager
     public string UserAvatarPath(Guid userId)
     {
         string UserAvatarFullPath = Path.Combine(UserDirectory(userId).FullName, "avatar");
-        return Path.GetRelativePath(_rootPath, UserAvatarFullPath);
+        //return Path.GetRelativePath(_rootPath, UserAvatarFullPath);
+        return UserAvatarFullPath;
     }
     public async Task<SaveFile_ResultModel> SaveUserAvatar(Guid userId, IFormFile imageFile)
     {
@@ -58,7 +59,8 @@ public class StorageManager
     public string LibraryImagePath(Guid userId, Guid libId)
     {
         string LibraryImageFullPath = Path.Combine(LibraryDirectory(userId, libId).FullName, "image");
-        return Path.GetRelativePath(_rootPath, LibraryImageFullPath);
+        //return Path.GetRelativePath(_rootPath, LibraryImageFullPath);
+        return LibraryImageFullPath;
     }
     public async Task<SaveFile_ResultModel> SaveLibraryImage(Guid userId, Guid libId, IFormFile imageFile)
     {
@@ -93,7 +95,8 @@ public class StorageManager
     public string ShelfImagePath(Guid userId, Guid shelfId)
     {
         string ShelfImageFullPath = Path.Combine(ShelfDirectory(userId, shelfId).FullName, "image");
-        return Path.GetRelativePath(_rootPath, ShelfImageFullPath);
+        //return Path.GetRelativePath(_rootPath, ShelfImageFullPath);
+        return ShelfImageFullPath;
     }
     public async Task<SaveFile_ResultModel> SaveShelfImage(Guid userId, Guid shelfId, IFormFile imageFile)
     {
@@ -128,7 +131,8 @@ public class StorageManager
     public string DocumentImagePath(Guid userId, Guid docId)
     {
         string DocumentImageFullPath = Path.Combine(DocumentDirectory(userId, docId).FullName, "image");
-        return Path.GetRelativePath(_rootPath, DocumentImageFullPath);
+        //return Path.GetRelativePath(_rootPath, DocumentImageFullPath);
+        return DocumentImageFullPath;
     }
     public async Task<SaveFile_ResultModel> SaveDocumentImage(Guid userId, Guid docId, IFormFile imageFile)
     {
@@ -164,7 +168,8 @@ public class StorageManager
     {
         string validFileName = GetValidFileName(fileName);
         string ElementFileFullPath = Path.Combine(ElementDirectory(userId, elmntId).FullName, validFileName);
-        return Path.GetRelativePath(_rootPath, ElementFileFullPath);
+        //return Path.GetRelativePath(_rootPath, ElementFileFullPath);
+        return ElementFileFullPath;
     }
     public async Task<SaveFile_ResultModel> SaveElementFile(Guid userId, Guid elmntId, string validFileName, IFormFile chunkFileData)
     {
