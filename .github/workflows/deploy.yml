@@ -45,9 +45,13 @@ jobs:
             # Copy appsettings.json
             cp appsettings.json MyAspApp/appsettings.json
 
-            # Create storage directories and set their permissions for named volumes
+            # Create the container Storage directories and set their permissions
             mkdir MyAspApp/Storage
             chown 1654:1654 MyAspApp/Storage
+            
+            # Create the host Storage directory for binding and set their permissions
+            mkdir -p Storage
+            chown 1654:1654 Storage
 
             # Stop and remove aspapp if it exists (ignoring failure if it doesn't)
             docker rm -f aspapp || true
