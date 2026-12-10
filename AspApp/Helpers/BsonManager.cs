@@ -169,6 +169,10 @@ public class BsonManager
         {
             return null;
         }
+        else if (bsonValue.IsDecimal128)
+        {
+            return bsonValue.AsDecimal;
+        }
         else if (bsonValue.IsDouble)
         {
             return bsonValue.AsDouble;
@@ -176,6 +180,10 @@ public class BsonManager
         else if (bsonValue.IsInt32)
         {
             return bsonValue.AsInt32;
+        }
+        else if (bsonValue.IsInt64)
+        {
+            return bsonValue.AsInt64;
         }
         else if (bsonValue.IsObjectId)
         {
@@ -205,9 +213,17 @@ public class BsonManager
         {
             return new BsonDateTime(dateTimeValue);
         }
+        else if (obj is decimal decimalValue)
+        {
+            return new BsonDecimal128(decimalValue);
+        }
         else if (obj is double doubleValue)
         {
             return new BsonDouble(doubleValue);
+        }
+        else if (obj is Int64 int64Value)
+        {
+            return new BsonInt64(int64Value);
         }
         else if (obj is int intValue)
         {
