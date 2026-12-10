@@ -62,7 +62,6 @@ jobs:
             docker run -d \
               --name aspapp \
               --network=my-bridge \
-              --mount type=bind,source=/opt/myApps/nginx/Storage,target=/MyAspApp/PublicStorage \
-              --mount type=bind,source=/opt/myApps/AspApp/PrivateStorage,target=/MyAspApp/PrivateStorage \
+              --mount type=bind,source=/opt/myApps/AspApp/Storage,target=/MyAspApp/Storage \
               aspapp:1.0
           EOF
