@@ -49,8 +49,10 @@ public class LibraryManager
 
         if (model.Image is not null)
         {
-            string imageLinkPath = await _storageManager.SaveLibraryImage(model.Owner.Id, newLib.Id, model.Image);
-            bsonDoc.Add("imageUrl", new BsonString(imageLinkPath));
+            var saveResult = await _storageManager.SaveLibraryImage(model.Owner.Id, newLib.Id, model.Image);
+            bsonDoc.Add("hasImage", new BsonBoolean(true));
+            bsonDoc.Add("imageSize", new BsonDecimal128(saveResult.SizeKB));
+            bsonDoc.Add("imageVersion", new BsonDecimal128(0));
         }
 
         await _libraryCollection.InsertOneAsync(bsonDoc);

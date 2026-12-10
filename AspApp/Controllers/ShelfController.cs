@@ -106,7 +106,7 @@ public class ShelfController : ControllerBase
         return Ok(_bsonManager.BsonToDictionary(bsonDoc));
     }
 
-    [HttpPost]
+    /*[HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(256 * 1024)]
@@ -206,7 +206,7 @@ public class ShelfController : ControllerBase
         }
 
         return Ok(new { success = true });
-    }
+    }*/
 
     [HttpPost]
     [Authorize]

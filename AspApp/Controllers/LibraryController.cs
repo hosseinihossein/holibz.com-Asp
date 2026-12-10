@@ -101,7 +101,7 @@ public class LibraryController : ControllerBase
         return Ok(new { success = true });
     }
 
-    [HttpPost]
+    /*[HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(256 * 1024)] // 120 KB plus extra other data
@@ -201,7 +201,7 @@ public class LibraryController : ControllerBase
         }
 
         return Ok(new { success = true });
-    }
+    }*/
 
     [HttpPost]
     [Authorize]

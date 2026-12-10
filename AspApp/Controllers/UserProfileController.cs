@@ -60,7 +60,7 @@ public class UserProfileController : ControllerBase
         return Ok(_bsonManager.BsonToDictionary(bsonDoc));
     }
 
-    [HttpGet]
+    /*[HttpGet]
     public async Task<IActionResult> GetUserAvatarUrl([FromQuery][StringLength(36)] string userId)
     {
         if (!Guid.TryParseExact(userId, "D", out Guid userGuid))
@@ -173,7 +173,7 @@ public class UserProfileController : ControllerBase
         }
 
         return Ok(new { success = true });
-    }
+    }*/
 
     [HttpPost]
     [Authorize]

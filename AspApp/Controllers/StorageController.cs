@@ -90,7 +90,7 @@ public class StorageController : ControllerBase
         .Eq("_id", new BsonBinaryData(userGuid, GuidRepresentation.Standard));
 
         var update = Builders<BsonDocument>.Update
-        .Unset("hasImage").Unset("imageSize");//.Unset("imageVersion");
+        .Unset("hasImage").Unset("imageSize").Unset("avatarUrl");
 
         var result = await _profileCollection.UpdateOneAsync(filter, update);
 
@@ -127,7 +127,7 @@ public class StorageController : ControllerBase
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize]
-    [RequestSizeLimit(256 * 1024)] // 120 KB plus extra other data
+    [RequestSizeLimit(128 * 1024)]
     public async Task<IActionResult> SubmitLibraryImage([FromForm] Storage_LibraryImage_FormModel formModel)
     {
         string? userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -240,7 +240,7 @@ public class StorageController : ControllerBase
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize]
-    [RequestSizeLimit(256 * 1024)] // 120 KB plus extra other data
+    [RequestSizeLimit(128 * 1024)]
     public async Task<IActionResult> SubmitShelfImage([FromForm] Storage_ShelfImage_FormModel formModel)
     {
         string? userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -353,7 +353,7 @@ public class StorageController : ControllerBase
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize]
-    [RequestSizeLimit(256 * 1024)] // 120 KB plus extra other data
+    [RequestSizeLimit(128 * 1024)]
     public async Task<IActionResult> SubmitDocumentImage([FromForm] Storage_DocumentImage_FormModel formModel)
     {
         string? userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -466,7 +466,7 @@ public class StorageController : ControllerBase
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize]
-    [RequestSizeLimit((1 * 1024 * 1024) + (128 * 1024))] // 1 MB for file and 128 KB for other data
+    [RequestSizeLimit((1 * 1024 * 1024) + (8 * 1024))] // 1 MB for file and 8 KB for other data
     public async Task<IActionResult> SubmitElementFile([FromForm] Storage_ElementFile_FormModel formModel)
     {
         if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))

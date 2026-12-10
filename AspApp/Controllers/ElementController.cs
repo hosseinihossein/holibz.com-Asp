@@ -107,7 +107,7 @@ public class ElementController : ControllerBase
         return Ok(_bsonManager.BsonToDictionary(bsonDoc));
     }
 
-    [HttpPost]
+    /*[HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize]
     [RequestSizeLimit((1 * 1024 * 1024) + (128 * 1024))] // 1 MB for file and 128 KB for other data
@@ -144,7 +144,7 @@ public class ElementController : ControllerBase
         }
 
         return Ok(new { Completed = false, ChunkIndex = formModel.ChunkIndex });
-    }
+    }*/
 
 
     [HttpPost]

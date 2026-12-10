@@ -51,7 +51,7 @@ public class DocumentController : ControllerBase
         return Ok(new { docIds });
     }
 
-    [HttpGet]
+    /*[HttpGet]
     public async Task<IActionResult> GetDocMiniCardInfo([FromQuery][StringLength(36)] string docId)
     {
         if (!Guid.TryParseExact(docId, "D", out Guid docGuid))
@@ -68,7 +68,7 @@ public class DocumentController : ControllerBase
         }
 
         return Ok(_bsonManager.BsonToDictionary(bsonDoc));
-    }
+    }*/
 
     [HttpPost]
     [ValidateAntiForgeryToken]

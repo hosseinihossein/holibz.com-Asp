@@ -58,8 +58,10 @@ public class DocumentManager
 
         if (model.Image is not null)
         {
-            string imageLinkPath = await _storageManager.SaveDocumentImage(model.Owner.Id, newDoc.Id, model.Image);
-            bsonDoc.Add("imageUrl", new BsonString(imageLinkPath));
+            var saveResult = await _storageManager.SaveDocumentImage(model.Owner.Id, newDoc.Id, model.Image);
+            bsonDoc.Add("hasImage", new BsonBoolean(true));
+            bsonDoc.Add("imageSize", new BsonDecimal128(saveResult.SizeKB));
+            bsonDoc.Add("imageVersion", new BsonInt32(0));
         }
 
         await _docCollection.InsertOneAsync(bsonDoc);
