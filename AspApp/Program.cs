@@ -268,6 +268,8 @@ public class Program
         builder.Services.AddScoped<ShelfManager>();
         //******************* Document Manager *******************
         builder.Services.AddScoped<DocumentManager>();
+        //******************* Element Manager *******************
+        builder.Services.AddScoped<ElementManager>();
 
 
         var app = builder.Build();
