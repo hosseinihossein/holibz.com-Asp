@@ -173,8 +173,7 @@ public class ElementController : ControllerBase
             if (update is null)
             {
                 update = Builders<BsonDocument>.Update
-                .Set("order", new BsonInt32(formModel.Order.Value))
-                .Set("lastUpdatedAt", new BsonDateTime(DateTime.UtcNow));
+                .Set("order", new BsonInt32(formModel.Order.Value));
             }
             else
             {
@@ -186,8 +185,7 @@ public class ElementController : ControllerBase
             if (update is null)
             {
                 update = Builders<BsonDocument>.Update
-                .Set("title", new BsonString(formModel.Title))
-                .Set("lastUpdatedAt", new BsonDateTime(DateTime.UtcNow));
+                .Set("title", new BsonString(formModel.Title));
             }
             else
             {
@@ -199,19 +197,23 @@ public class ElementController : ControllerBase
             if (update is null)
             {
                 update = Builders<BsonDocument>.Update
-                .Set("value", new BsonString(formModel.Value))
-                .Set("lastUpdatedAt", new BsonDateTime(DateTime.UtcNow));
+                .Set("value", new BsonString(formModel.Value));
             }
             else
             {
                 update = update.Set("value", new BsonString(formModel.Value));
             }
         }
-        var result = await _elementCollection.UpdateOneAsync(filter, update);
 
-        if (result.IsAcknowledged && result.IsModifiedCountAvailable && result.ModifiedCount > 0)
+        if (update is not null)
         {
-            return Ok(new { success = true });
+            update = update.Set("lastUpdatedAt", new BsonDateTime(DateTime.UtcNow));
+            var result = await _elementCollection.UpdateOneAsync(filter, update);
+
+            if (result.IsAcknowledged && result.IsModifiedCountAvailable && result.ModifiedCount > 0)
+            {
+                return Ok(new { success = true });
+            }
         }
         return Ok(new { success = false });
     }
