@@ -182,9 +182,10 @@ public class StorageManager
                 await chunkFileData.CopyToAsync(fs);
             }
         }
+        FileInfo fileInfo = new FileInfo(filePath);
         return new SaveFile_ResultModel()
         {
-            SizeKB = Math.Ceiling(chunkFileData.Length / 1024m),
+            SizeKB = fileInfo.Exists ? Math.Ceiling(fileInfo.Length / 1024m) : 0,
             ValidName = validatedFileName,
         };
     }
