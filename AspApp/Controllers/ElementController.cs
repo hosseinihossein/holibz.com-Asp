@@ -212,10 +212,12 @@ public class ElementController : ControllerBase
 
             if (result.IsAcknowledged && result.IsModifiedCountAvailable && result.ModifiedCount > 0)
             {
-                return Ok(new { success = true });
+                return await GetElementInfo(formModel.ElementId.ToString("D"));//Ok(new { success = true });
             }
         }
-        return Ok(new { success = false });
+
+        ModelState.AddModelError("SubmitElementChanges", "Couldn't submit element's changes! please check and try again later.");
+        return BadRequest(ModelState);
     }
 
 
