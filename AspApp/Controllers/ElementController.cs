@@ -104,7 +104,15 @@ public class ElementController : ControllerBase
         ElementManager_NewElement_Model newElmnt_Model = new(formModel, user, parentDoc);
         BsonDocument bsonDoc = await _elmntManager.CreateNewElement(newElmnt_Model);
 
-        return Ok(_bsonManager.BsonToDictionary(bsonDoc));
+        //return Ok(_bsonManager.BsonToDictionary(bsonDoc));
+
+        if (_elmntManager._fileTypes.Contains(newElmnt_Model.Type))
+        {
+            // need to return the _id and value of the new element of type file
+            return Ok(new { _id = bsonDoc["_id"].AsString, value = bsonDoc["value"].AsString });
+        }
+        // need to only return the _id of the new element of non-file type
+        return Ok(new { _id = bsonDoc["_id"].AsString });
     }
 
     /*[HttpPost]
@@ -212,7 +220,8 @@ public class ElementController : ControllerBase
 
             if (result.IsAcknowledged && result.IsModifiedCountAvailable && result.ModifiedCount > 0)
             {
-                return await GetElementInfo(formModel.ElementId.ToString("D"));//Ok(new { success = true });
+                //return await GetElementInfo(formModel.ElementId.ToString("D"));
+                return Ok();
             }
         }
 

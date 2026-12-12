@@ -512,6 +512,7 @@ public class StorageController : ControllerBase
             fileUploadStatusBsonDoc = new BsonDocument()
             {
                 { "completed", new BsonBoolean(false) },
+                { "size", new BsonDecimal128(saveResult.SizeKB)},
                 { "chunkIndex", new BsonInt32(formModel.ChunkIndex) }
             };
         }

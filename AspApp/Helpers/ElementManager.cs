@@ -10,7 +10,7 @@ public class ElementManager
     readonly Application_DbContext _appDb;
     readonly IMongoCollection<BsonDocument> _elementCollection;
     readonly StorageManager _storageManager;
-    readonly string[] _fileTypes = ["img", "video", "voice", "file", "handdraw"];
+    public readonly string[] _fileTypes = ["img", "video", "voice", "file", "handdraw"];
     public ElementManager(
         Application_DbContext appDb,
         IMongoDatabase mongoAppDb,
