@@ -109,10 +109,10 @@ public class ElementController : ControllerBase
         if (_elmntManager._fileTypes.Contains(newElmnt_Model.Type))
         {
             // need to return the _id and value of the new element of type file
-            return Ok(new { _id = bsonDoc["_id"].AsString, value = bsonDoc["value"].AsString });
+            return Ok(new { _id = bsonDoc["_id"].AsGuid.ToString("D"), value = bsonDoc["value"].AsString });
         }
         // need to only return the _id of the new element of non-file type
-        return Ok(new { _id = bsonDoc["_id"].AsString });
+        return Ok(new { _id = bsonDoc["_id"].AsGuid.ToString("D") });
     }
 
     /*[HttpPost]
