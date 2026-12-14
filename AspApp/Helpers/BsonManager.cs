@@ -138,16 +138,12 @@ public class BsonManager
 
     public Dictionary<string, object?> BsonToDictionary(BsonDocument bsonDoc)
     {
-        Dictionary<string, object?> dictionary = [];
-
-        foreach (var bsonElement in bsonDoc)
-        {
-            dictionary.Add(bsonElement.Name, BsonValueToSimpleTypes(bsonElement.Value));
-        }
-
-        return dictionary;
+        return bsonDoc.ToDictionary(
+            bsonElement => bsonElement.Name,
+            bsonElement => BsonValueToSimpleTypes(bsonElement.Value)
+        );
     }
-    private object? BsonValueToSimpleTypes(BsonValue bsonValue)
+    public object? BsonValueToSimpleTypes(BsonValue bsonValue)
     {
         if (bsonValue.IsBoolean)
         {
@@ -160,10 +156,6 @@ public class BsonManager
         else if (bsonValue.IsBsonDateTime)
         {
             return bsonValue.ToUniversalTime();
-        }
-        else if (bsonValue.IsBsonDocument)
-        {
-            return BsonValueToSimpleTypes(bsonValue);
         }
         else if (bsonValue.IsBsonNull)
         {
@@ -193,9 +185,17 @@ public class BsonManager
         {
             return bsonValue.ToString();
         }
+        else if (bsonValue.IsBsonDocument)
+        {
+            return BsonToDictionary(bsonValue.AsBsonDocument);
+        }
+        else if (bsonValue.IsBsonArray)
+        {
+            return bsonValue.AsBsonArray.Select(BsonValueToSimpleTypes).ToArray();
+        }
         return new { };
     }
-    private BsonValue? SimpleTypesToBsonValue(object obj)
+    public BsonValue? SimpleTypesToBsonValue(object obj)
     {
         if (obj is null)
         {
