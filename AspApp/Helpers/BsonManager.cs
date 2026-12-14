@@ -145,7 +145,31 @@ public class BsonManager
     }
     public object? BsonValueToSimpleTypes(BsonValue bsonValue)
     {
-        if (bsonValue.IsBoolean)
+        if (bsonValue is null || bsonValue.IsBsonNull || bsonValue.IsBsonUndefined)
+        {
+            return null;
+        }
+
+        return bsonValue.BsonType switch // switch is more faster than if else
+        {
+            BsonType.Boolean => bsonValue.AsBoolean,
+            BsonType.DateTime => bsonValue.ToUniversalTime(),
+            BsonType.Decimal128 => bsonValue.AsDecimal, // Note: throws OverflowException if outside C# decimal range
+            BsonType.Double => bsonValue.AsDouble,
+            BsonType.Int32 => bsonValue.AsInt32,
+            BsonType.Int64 => bsonValue.AsInt64,
+            BsonType.ObjectId => bsonValue.AsObjectId.ToString(),
+            BsonType.String => bsonValue.AsString,
+            BsonType.Binary => bsonValue.IsGuid ? bsonValue.AsGuid : bsonValue.AsBsonBinaryData.Bytes, // handles byte arrays
+            BsonType.Document => BsonToDictionary(bsonValue.AsBsonDocument),
+            BsonType.Array => bsonValue.AsBsonArray
+                .Select(BsonValueToSimpleTypes)
+                .ToArray(),
+            _ => bsonValue.ToString() // Or new { } depending on how you want unknown types serialized
+        };
+
+
+        /*if (bsonValue.IsBoolean)
         {
             return bsonValue.AsBoolean;
         }
@@ -193,11 +217,39 @@ public class BsonManager
         {
             return bsonValue.AsBsonArray.Select(BsonValueToSimpleTypes).ToArray();
         }
-        return new { };
+        return new { };*/
     }
-    public BsonValue? SimpleTypesToBsonValue(object obj)
+    public BsonValue? SimpleTypesToBsonValue(object? obj)
     {
-        if (obj is null)
+        return obj switch
+        {
+            null => BsonNull.Value,
+            string s => new BsonString(s),
+            int i => new BsonInt32(i),
+            long l => new BsonInt64(l),
+            bool b => BsonBoolean.Create(b),
+            double d => new BsonDouble(d),
+            decimal dec => new BsonDecimal128(dec),
+            float f => new BsonDouble(f),
+            DateTime dt => new BsonDateTime(dt),
+            DateTimeOffset dto => new BsonDateTime(dto.UtcDateTime),
+            Guid g => new BsonBinaryData(g, GuidRepresentation.Standard),
+            byte[] bytes => new BsonBinaryData(bytes),
+            ObjectId oid => new BsonObjectId(oid),
+
+            // Recursively handle nested documents
+            /*IDictionary<string, object?> dict => new BsonDocument(
+                dict.Select(kvp => new BsonElement(kvp.Key, SimpleTypesToBsonValue(kvp.Value)))),
+
+            // Recursively handle arrays/lists (must come AFTER string and byte[])
+            IEnumerable<object?> enumerable => new BsonArray(
+                enumerable.Select(SimpleTypesToBsonValue)),*/
+
+            // Optional: fallback or throw if an unsupported custom object is passed
+            _ => throw new NotSupportedException($"BsonManager.SimpleTypesToBsonValue: Unsupported type: {obj.GetType()}")
+        };
+
+        /*if (obj is null)
         {
             return null;
         }
@@ -234,6 +286,6 @@ public class BsonManager
             return new BsonString(stringValue);
         }
 
-        return null;
+        return null;*/
     }
 }
