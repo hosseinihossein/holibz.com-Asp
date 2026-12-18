@@ -97,6 +97,20 @@ public class Application_DbContext : DbContext
 
 
         //*************************** Indexes *********************************
+        modelBuilder.Entity<App_User_DbModel>()
+        .HasIndex(u => u.CreatedAt);
+
+        modelBuilder.Entity<App_Library_DbModel>()
+        .HasIndex(u => u.CreatedAt);
+
+        modelBuilder.Entity<App_Shelf_DbModel>()
+        .HasIndex(u => u.CreatedAt);
+
+        modelBuilder.Entity<App_Document_DbModel>()
+        .HasIndex(u => u.CreatedAt);
+
+        modelBuilder.Entity<App_Element_DbModel>()
+        .HasIndex(u => u.CreatedAt);
     }
 }
 

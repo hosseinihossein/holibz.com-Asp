@@ -19,24 +19,24 @@ public class UserProfileController : ControllerBase
 {
     //readonly ILogger<UserProfileController> _logger;
     readonly IMongoCollection<BsonDocument> _profileCollection;
-    readonly UserAccountManager _userAccManager;
+    //readonly UserAccountManager _userAccManager;
     readonly BsonManager _bsonManager;
-    readonly StorageManager _storageManager;
+    //readonly StorageManager _storageManager;
 
     public UserProfileController(
         //ILogger<UserProfileController> logger,
         IMongoDatabase mongoDb,
         MongoDbConfigs mongoDbConfigs,
-        UserAccountManager userAccManager,
-        BsonManager bsonManager,
-        StorageManager storageManager
+        //UserAccountManager userAccManager,
+        BsonManager bsonManager
+    //StorageManager storageManager
     )
     {
         //_logger = logger;
         _profileCollection = mongoDb.GetCollection<BsonDocument>(mongoDbConfigs.ProfileCollection);
-        _userAccManager = userAccManager;
+        //_userAccManager = userAccManager;
         _bsonManager = bsonManager;
-        _storageManager = storageManager;
+        //_storageManager = storageManager;
     }
 
 

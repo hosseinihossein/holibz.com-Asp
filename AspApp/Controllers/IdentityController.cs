@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using AspApp.Database;
 using AspApp.Helpers;
 using AspApp.Models;
 using Microsoft.AspNetCore.Authentication;
@@ -23,8 +24,8 @@ namespace AspApp.Controllers;
 [Route("/api/[controller]/[action]")]
 public class IdentityController : ControllerBase
 {
-    private readonly SignInManager<IdentityUser<Guid>> _signInManager;
-    private readonly UserManager<IdentityUser<Guid>> _userManager;
+    private readonly SignInManager<MyIdentityUser> _signInManager;
+    private readonly UserManager<MyIdentityUser> _userManager;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly UsernameGenerator _usernameGenerator;
 
@@ -37,19 +38,17 @@ public class IdentityController : ControllerBase
     private readonly MainConfigs _mainConfigs;
 
     private readonly UserAccountManager _userAccManager;
-    readonly LibraryManager _libManager;
 
 
     public IdentityController(
-        SignInManager<IdentityUser<Guid>> signInManager,
-        UserManager<IdentityUser<Guid>> userManager,
+        SignInManager<MyIdentityUser> signInManager,
+        UserManager<MyIdentityUser> userManager,
         IHttpClientFactory httpClientFactory,
         UsernameGenerator usernameGenerator,
         IEmailSender emailSender,
         TurnstileConfigs turnstileConfigs,
         MainConfigs mainConfigs,
-        UserAccountManager userAccountManager,
-        LibraryManager libManager
+        UserAccountManager userAccountManager
     )
     {
         _signInManager = signInManager;
@@ -60,7 +59,6 @@ public class IdentityController : ControllerBase
         _turnstileEnabled = turnstileConfigs.Enabled;
         _mainConfigs = mainConfigs;
         _userAccManager = userAccountManager;
-        _libManager = libManager;
     }
 
 
@@ -70,7 +68,7 @@ public class IdentityController : ControllerBase
     public async Task<IActionResult> CheckAuthentication()
     {
         if ((User.Identity?.IsAuthenticated ?? false) &&
-            (await _userManager.GetUserAsync(User)) is IdentityUser<Guid> user &&
+            (await _userManager.GetUserAsync(User)) is MyIdentityUser user &&
             user is not null)
         {
             return Ok(new
@@ -110,7 +108,7 @@ public class IdentityController : ControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login([FromForm] Identity_Login_FormModel formModel)
     {
-        IdentityUser<Guid>? user;
+        MyIdentityUser? user;
         if (formModel.UsernameOrEmail.Contains('@'))
         {
             user = await _userManager.FindByEmailAsync(formModel.UsernameOrEmail);
@@ -410,7 +408,7 @@ public class IdentityController : ControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Signup([FromForm] Identity_SignupFormModel signupModel)
     {
-        IdentityUser<Guid> user = new IdentityUser<Guid>()
+        MyIdentityUser user = new MyIdentityUser()
         {
             UserName = signupModel.Username,
             Email = signupModel.Email,
@@ -455,7 +453,7 @@ public class IdentityController : ControllerBase
 
 
     // **********    Email    **********
-    private async Task SendEmailValidationLink(IdentityUser<Guid> user)
+    private async Task SendEmailValidationLink(MyIdentityUser user)
     {
         //***** Generate Email Validation Token *****
         string token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
@@ -474,8 +472,8 @@ public class IdentityController : ControllerBase
     [Authorize]//if user entered a wrong email address, the attacker can not confirm the account
     public async Task<IActionResult> ConfirmEmail([FromQuery][StringLength(2048)] string token)
     {
-        //IdentityUser<Guid>? user = await _userManager.FindByEmailAsync(email);
-        IdentityUser<Guid>? user = await _userManager.GetUserAsync(User);
+        //MyIdentityUser? user = await _userManager.FindByEmailAsync(email);
+        MyIdentityUser? user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
             //return error to warning page about user not found
@@ -525,7 +523,7 @@ public class IdentityController : ControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResendEmailValidation()
     {
-        IdentityUser<Guid>? user = await _userManager.GetUserAsync(User);
+        MyIdentityUser? user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
             ModelState.AddModelError("User", "User Not found!");
@@ -548,7 +546,7 @@ public class IdentityController : ControllerBase
     [Authorize]
     public async Task<IActionResult> ChangeEmail([FromForm][StringLength(128)] string newEmail)
     {
-        IdentityUser<Guid>? user = await _userManager.GetUserAsync(User);
+        MyIdentityUser? user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
             //return Redirect("~/Warning?status=danger&msg=User Not found!");
@@ -569,7 +567,7 @@ public class IdentityController : ControllerBase
         return BadRequest(ModelState);
     }
 
-    private async Task SendChangeEmailValidationLink(IdentityUser<Guid> user, string newEmail)
+    private async Task SendChangeEmailValidationLink(MyIdentityUser user, string newEmail)
     {
         //***** Generate Email Validation Token *****
         string token = await _userManager.GenerateChangeEmailTokenAsync(user, newEmail);
@@ -589,7 +587,7 @@ public class IdentityController : ControllerBase
     public async Task<IActionResult> ConfirmNewEmail([FromQuery][StringLength(2048)] string token,
     [FromQuery][StringLength(128)] string newEmail)
     {
-        IdentityUser<Guid>? user = await _userManager.GetUserAsync(User);
+        MyIdentityUser? user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
             //return error to warning page about user not found
@@ -631,7 +629,7 @@ public class IdentityController : ControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ForgetPassword([FromForm][StringLength(128)] string email)
     {
-        IdentityUser<Guid>? user = await _userManager.FindByEmailAsync(email);
+        MyIdentityUser? user = await _userManager.FindByEmailAsync(email);
         if (user is not null)
         {
             await SendResetPasswordLink(user);
@@ -643,7 +641,7 @@ public class IdentityController : ControllerBase
         return NotFound(new { message = "Email not found." });
     }
 
-    private async Task SendResetPasswordLink(IdentityUser<Guid> user)
+    private async Task SendResetPasswordLink(MyIdentityUser user)
     {
         //***** Generate Email Validation Token *****
         string token = await _userManager.GeneratePasswordResetTokenAsync(user);
@@ -662,7 +660,7 @@ public class IdentityController : ControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SubmitResetPassword(Identity_ResetPasswordFormModel formModel)
     {
-        IdentityUser<Guid>? user = await _userManager.FindByEmailAsync(formModel.Email);
+        MyIdentityUser? user = await _userManager.FindByEmailAsync(formModel.Email);
         if (user is null)
         {
             //ModelState.AddModelError("User", "User Not Found! Email is invalid!");
@@ -689,7 +687,7 @@ public class IdentityController : ControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SubmitChangePassword(Identity_ChangePasswordFormModel formModel)
     {
-        IdentityUser<Guid>? user = await _userManager.GetUserAsync(User);
+        MyIdentityUser? user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
             ModelState.AddModelError("User", "User Not Found! You need to authenticate.");
@@ -729,7 +727,7 @@ public class IdentityController : ControllerBase
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SubmitUsername([FromForm][StringLength(60, MinimumLength = 3)] string username)
     {
-        IdentityUser<Guid>? user = await _userManager.GetUserAsync(User);
+        MyIdentityUser? user = await _userManager.GetUserAsync(User);
         if (user is null)
         {
             ModelState.AddModelError("User", "User Not Found! You need to login.");

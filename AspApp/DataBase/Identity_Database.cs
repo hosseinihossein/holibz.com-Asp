@@ -17,9 +17,21 @@ public class DataProtection_DbContext : DbContext, IDataProtectionKeyContext
 }
 
 //*************** Identity_DbContext ****************
-public class Identity_DbContext : IdentityDbContext<IdentityUser<Guid>, IdentityRole<Guid>, Guid>
+public class Identity_DbContext : IdentityDbContext<MyIdentityUser, IdentityRole<Guid>, Guid>
 {
     public Identity_DbContext(DbContextOptions<Identity_DbContext> options) : base(options) { }
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        //*************************** Index Columns *********************************
+        modelBuilder.Entity<MyIdentityUser>()
+        .HasIndex(u => u.CreatedAt);
+    }
+}
+public class MyIdentityUser : IdentityUser<Guid>
+{
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
 //*************** OpenIddict_DbContext ****************
@@ -34,7 +46,7 @@ public static class IdentityDb_Initializer
 {
     public static async Task StartInitializing(
         Identity_DbContext identityDb,
-        UserManager<IdentityUser<Guid>> userManager,
+        UserManager<MyIdentityUser> userManager,
         RoleManager<IdentityRole<Guid>> roleManager,
         IConfiguration configuration,
         UserAccountManager userAccManager
@@ -48,10 +60,10 @@ public static class IdentityDb_Initializer
         await identityDb.Database.MigrateAsync();
 
         //***** Create "admin" Identity *****
-        IdentityUser<Guid>? admin = await userManager.FindByNameAsync("admin");
+        MyIdentityUser? admin = await userManager.FindByNameAsync("admin");
         if (admin == null)
         {
-            admin = new IdentityUser<Guid>
+            admin = new MyIdentityUser
             {
                 UserName = adminUserName,
                 Email = adminEmail,

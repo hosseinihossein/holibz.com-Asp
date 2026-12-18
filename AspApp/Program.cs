@@ -52,7 +52,7 @@ public class Program
 
 
         //******************* Identity service *******************
-        builder.Services.AddIdentity<IdentityUser<Guid>, IdentityRole<Guid>>(options =>
+        builder.Services.AddIdentity<MyIdentityUser, IdentityRole<Guid>>(options =>
         {
             options.User.AllowedUserNameCharacters =
             "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._";
@@ -97,10 +97,12 @@ public class Program
 
 
         //******************* SecurityStampValidatorOptions *******************
-        builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+        // Note: Setting this to TimeSpan.Zero adds a database query to every authenticated request, 
+        // which can impact performance under heavy traffic.
+        /*builder.Services.Configure<SecurityStampValidatorOptions>(options =>
         {
             options.ValidationInterval = TimeSpan.Zero;
-        });
+        });*/
 
 
         // **********    CertManager    **********
@@ -292,7 +294,7 @@ public class Program
 
             // ***** identityDb *****
             var identityDb = scope.ServiceProvider.GetRequiredService<Identity_DbContext>();
-            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<MyIdentityUser>>();
             var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
             var userAccManager = scope.ServiceProvider.GetRequiredService<UserAccountManager>();
             await IdentityDb_Initializer.StartInitializing(identityDb, userManager, roleManager, app.Configuration, userAccManager);
