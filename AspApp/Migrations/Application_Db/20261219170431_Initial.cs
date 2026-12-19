@@ -155,9 +155,19 @@ namespace AspApp.Migrations.Application_Db
                 });
 
             migrationBuilder.CreateIndex(
+                name: "IX_Documents_CreatedAt",
+                table: "Documents",
+                column: "CreatedAt");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Documents_OwnerId",
                 table: "Documents",
                 column: "OwnerId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Elements_CreatedAt",
+                table: "Elements",
+                column: "CreatedAt");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Elements_OwnerId",
@@ -168,6 +178,11 @@ namespace AspApp.Migrations.Application_Db
                 name: "IX_Elements_ParentDocumentId",
                 table: "Elements",
                 column: "ParentDocumentId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Libraries_CreatedAt",
+                table: "Libraries",
+                column: "CreatedAt");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Libraries_OwnerId",
@@ -185,9 +200,19 @@ namespace AspApp.Migrations.Application_Db
                 column: "DocumentId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Shelves_CreatedAt",
+                table: "Shelves",
+                column: "CreatedAt");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Shelves_OwnerId",
                 table: "Shelves",
                 column: "OwnerId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Users_CreatedAt",
+                table: "Users",
+                column: "CreatedAt");
         }
 
         /// <inheritdoc />

@@ -1,3 +1,4 @@
+using MailKit;
 using MimeKit;
 using MailKit.Net.Smtp;
 
@@ -5,8 +6,8 @@ namespace AspApp.Helpers
 {
     public interface IEmailSender
     {
-        Task SendEmailAsync(string receiverUserName, string receiverEmail, string subject, string message);
-        void SendEmail(string receiverUserName, string receiverEmail, string subject, string message);
+        Task SendEmailAsync(string receiverUserName, string receiverEmail, string subject, string message, CancellationToken cancellationToken);
+        void SendEmail(string receiverUserName, string receiverEmail, string subject, string message, CancellationToken cancellationToken);
     }
 
     public class EmailSender : IEmailSender
@@ -22,7 +23,7 @@ namespace AspApp.Helpers
         }
 
         public async Task SendEmailAsync(string receiverUserName, string receiverEmail,
-        string subject, string message)
+        string subject, string message, CancellationToken cancellationToken = default)
         {
             MimeMessage email = new MimeMessage();
             email.From.Add(new MailboxAddress(_sourceName, _sourceAddress));
@@ -33,18 +34,16 @@ namespace AspApp.Helpers
                 Text = message,
             };
 
-            using (SmtpClient smtp = new SmtpClient())
-            {
-                await smtp.ConnectAsync("smtp.gmail.com", 587, MailKit.Security.SecureSocketOptions.Auto);
-                await smtp.AuthenticateAsync(_sourceAddress, _sourcePassword);
-                await smtp.SendAsync(email);
-                await smtp.DisconnectAsync(true);
-            }
+            await using var smtp = new SmtpClient();
+            await smtp.ConnectAsync("smtp.gmail.com", 587, MailKit.Security.SecureSocketOptions.StartTls, cancellationToken);
+            await smtp.AuthenticateAsync(_sourceAddress, _sourcePassword, cancellationToken);
+            await smtp.SendAsync(email, cancellationToken);
+            await smtp.DisconnectAsync(true, cancellationToken);
 
         }
 
         public void SendEmail(string receiverUserName, string receiverEmail,
-        string subject, string message)
+        string subject, string message, CancellationToken cancellationToken = default)
         {
             MimeMessage email = new MimeMessage();
             email.From.Add(new MailboxAddress(_sourceName, _sourceAddress));
@@ -55,13 +54,11 @@ namespace AspApp.Helpers
                 Text = message,
             };
 
-            using (SmtpClient smtp = new SmtpClient())
-            {
-                smtp.Connect("smtp.gmail.com", 587, MailKit.Security.SecureSocketOptions.Auto);
-                smtp.Authenticate(_sourceAddress, _sourcePassword);
-                smtp.Send(email);
-                smtp.Disconnect(true);
-            }
+            using var smtp = new SmtpClient();
+            smtp.Connect("smtp.gmail.com", 587, MailKit.Security.SecureSocketOptions.StartTls, cancellationToken);
+            smtp.Authenticate(_sourceAddress, _sourcePassword, cancellationToken);
+            smtp.Send(email, cancellationToken);
+            smtp.Disconnect(true, cancellationToken);
 
         }
     }

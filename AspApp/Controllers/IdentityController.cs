@@ -465,7 +465,7 @@ public class IdentityController : ControllerBase
         "target='_blank'>'Here'</a>" +
         " to confirm your email address.</p>";
 
-        await _emailSender.SendEmailAsync(user.UserName ?? "User", user.Email!, "Email Validation", emailMessage);
+        await _emailSender.SendEmailAsync(user.UserName ?? "User", user.Email!, "Email Validation", emailMessage, HttpContext.RequestAborted);
     }
 
     [HttpGet]
@@ -579,7 +579,7 @@ public class IdentityController : ControllerBase
         "target='_blank'>'Here'</a>" +
         " to confirm your new email.</p>";
 
-        await _emailSender.SendEmailAsync(user.UserName ?? "User", newEmail, "Confirm New Email", emailMessage);
+        await _emailSender.SendEmailAsync(user.UserName ?? "User", newEmail, "Confirm New Email", emailMessage, HttpContext.RequestAborted);
     }
 
     [HttpGet]
@@ -653,7 +653,7 @@ public class IdentityController : ControllerBase
         "target='_blank'>'Here'</a>" +
         " to proceed resetting your password.</p>";
 
-        await _emailSender.SendEmailAsync(user.UserName ?? "User", user.Email!, "Reset Password", emailMessage);
+        await _emailSender.SendEmailAsync(user.UserName ?? "User", user.Email!, "Reset Password", emailMessage, HttpContext.RequestAborted);
     }
 
     [HttpPost]

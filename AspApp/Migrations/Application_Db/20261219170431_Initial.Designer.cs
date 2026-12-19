@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace AspApp.Migrations.Application_Db
 {
     [DbContext(typeof(Application_DbContext))]
-    [Migration("20261204155340_Initial")]
+    [Migration("20261219170431_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -20,7 +20,7 @@ namespace AspApp.Migrations.Application_Db
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -38,6 +38,8 @@ namespace AspApp.Migrations.Application_Db
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
 
                     b.HasIndex("OwnerId");
 
@@ -61,6 +63,8 @@ namespace AspApp.Migrations.Application_Db
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreatedAt");
+
                     b.HasIndex("OwnerId");
 
                     b.HasIndex("ParentDocumentId");
@@ -81,6 +85,8 @@ namespace AspApp.Migrations.Application_Db
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
 
                     b.HasIndex("OwnerId");
 
@@ -131,6 +137,8 @@ namespace AspApp.Migrations.Application_Db
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreatedAt");
+
                     b.HasIndex("OwnerId");
 
                     b.ToTable("Shelves");
@@ -145,6 +153,8 @@ namespace AspApp.Migrations.Application_Db
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
 
                     b.ToTable("Users");
                 });
