@@ -16,9 +16,19 @@ public class Application_DbContext : DbContext
     public DbSet<App_Document_DbModel> Documents { get; set; }
     public DbSet<App_Element_DbModel> Elements { get; set; }
 
+    public DbSet<App_Review_DbModel> Reviews { get; set; }
+    public DbSet<App_Comment_DbModel> Comments { get; set; }
+
     //*********** join tables ***********
-    public DbSet<App_ParentLibrary_ChildShelf_DbModel> ParentLib_ChildShelf_Rels { get; set; }
-    public DbSet<App_ParentShelf_ChildDocument_DbModel> ParentShelf_ChildDoc_Rels { get; set; }
+    public DbSet<App_FollowUser_DbModel> FollowUsers { get; set; }
+    public DbSet<App_FollowLibrary_DbModel> FollowLibraries { get; set; }
+    public DbSet<App_FollowShelf_DbModel> FollowShelves { get; set; }
+    public DbSet<App_FollowDocument_DbModel> FollowDocuments { get; set; }
+    public DbSet<App_UserLike_DbModel> UserLikes { get; set; }
+    public DbSet<App_UserThumb_DbModel> UserThumbs { get; set; }
+    public DbSet<App_UserStarRate_DbModel> UserStarRates { get; set; }
+    public DbSet<App_LibraryShelf_DbModel> ParentLib_ChildShelf_Rels { get; set; }
+    public DbSet<App_ShelfDocument_DbModel> ParentShelf_ChildDoc_Rels { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -50,6 +60,60 @@ public class Application_DbContext : DbContext
         .WithOne(e => e.Owner)
         .HasForeignKey(e => e.OwnerId)
         .IsRequired(true);
+        //*********** User-Likes One-To-Many *********
+        modelBuilder.Entity<App_User_DbModel>()
+        .HasMany(u => u.Likes)
+        .WithOne(ul => ul.User)
+        .HasForeignKey(ul => ul.UserId)
+        .IsRequired(true);
+        //*********** User-Thumbs One-To-Many *********
+        modelBuilder.Entity<App_User_DbModel>()
+        .HasMany(u => u.Thumbs)
+        .WithOne(tu => tu.User)
+        .HasForeignKey(tu => tu.UserId)
+        .IsRequired(true);
+        //*********** User-StarRates One-To-Many *********
+        modelBuilder.Entity<App_User_DbModel>()
+        .HasMany(u => u.StarRates)
+        .WithOne(sr => sr.User)
+        .HasForeignKey(sr => sr.UserId)
+        .IsRequired(true);
+        //*********** User-Comments One-To-Many *********
+        modelBuilder.Entity<App_User_DbModel>()
+        .HasMany(u => u.Comments)
+        .WithOne(c => c.Writer)
+        .HasForeignKey(c => c.WriterId)
+        .IsRequired(true);
+        //*********** User-Followers One-To-Many *********
+        modelBuilder.Entity<App_User_DbModel>()
+        .HasMany(u => u.Followers)
+        .WithOne(f => f.FollowingUser)
+        .HasForeignKey(f => f.FollowingUserId)
+        .IsRequired(true);
+        //*********** User-FollowingUsers One-To-Many *********
+        modelBuilder.Entity<App_User_DbModel>()
+        .HasMany(u => u.FollowingUsers)
+        .WithOne(f => f.Follower)
+        .HasForeignKey(f => f.FollowerId)
+        .IsRequired(true);
+        //*********** User-FollowLibraries One-To-Many *********
+        modelBuilder.Entity<App_User_DbModel>()
+        .HasMany(u => u.FollowingLibraries)
+        .WithOne(f => f.Follower)
+        .HasForeignKey(f => f.FollowerId)
+        .IsRequired(true);
+        //*********** User-FollowShelves One-To-Many *********
+        modelBuilder.Entity<App_User_DbModel>()
+        .HasMany(u => u.FollowingShelves)
+        .WithOne(f => f.Follower)
+        .HasForeignKey(f => f.FollowerId)
+        .IsRequired(true);
+        //*********** User-FollowDocuments One-To-Many *********
+        modelBuilder.Entity<App_User_DbModel>()
+        .HasMany(u => u.FollowingDocuments)
+        .WithOne(f => f.Follower)
+        .HasForeignKey(f => f.FollowerId)
+        .IsRequired(true);
 
         //************************** Library ***************************
         //*********** Library-ChildShelves One-To-Many *********
@@ -57,6 +121,12 @@ public class Application_DbContext : DbContext
         .HasMany(l => l.Shelves)
         .WithOne(chSh => chSh.ParentLib)
         .HasForeignKey(chSh => chSh.ParentLibId)
+        .IsRequired(true);
+        //*********** Library-FollowLibraries One-To-Many *********
+        modelBuilder.Entity<App_Library_DbModel>()
+        .HasMany(l => l.Followers)
+        .WithOne(f => f.FollowingLibrary)
+        .HasForeignKey(f => f.FollowingLibraryId)
         .IsRequired(true);
 
         //************************** Shelf ***************************
@@ -72,6 +142,12 @@ public class Application_DbContext : DbContext
         .WithOne(chD => chD.ParentShelf)
         .HasForeignKey(chD => chD.ParentShelfId)
         .IsRequired(true);
+        //*********** Shelf-FollowShelves One-To-Many *********
+        modelBuilder.Entity<App_Shelf_DbModel>()
+        .HasMany(sh => sh.Followers)
+        .WithOne(f => f.FollowingShelf)
+        .HasForeignKey(f => f.FollowingShelfId)
+        .IsRequired(true);
 
         //************************** Document ***************************
         //*********** Document-ParentShelves One-To-Many *********
@@ -86,14 +162,79 @@ public class Application_DbContext : DbContext
         .WithOne(e => e.ParentDocument)
         .HasForeignKey(e => e.ParentDocumentId)
         .IsRequired(true);
+        //*********** Document-FollowDocuments One-To-Many *********
+        modelBuilder.Entity<App_Document_DbModel>()
+        .HasMany(sh => sh.Followers)
+        .WithOne(f => f.FollowingDocument)
+        .HasForeignKey(f => f.FollowingDocumentId)
+        .IsRequired(true);
 
+        //************************** Review ***************************
+        //*********** Review-Document One-to-One *********
+        modelBuilder.Entity<App_Review_DbModel>()
+        .HasOne(r => r.Document)
+        .WithOne(d => d.Review)
+        .HasForeignKey<App_Review_DbModel>(r => r.DocumentId)
+        .OnDelete(DeleteBehavior.Cascade);
+        //*********** Review-Comment One-to-One *********
+        modelBuilder.Entity<App_Review_DbModel>()
+        .HasOne(r => r.Comment)
+        .WithOne(d => d.Review)
+        .HasForeignKey<App_Review_DbModel>(r => r.CommentId)
+        .OnDelete(DeleteBehavior.Cascade);
+        //*********** Review-UserLike One-to-Many *********
+        modelBuilder.Entity<App_Review_DbModel>()
+        .HasMany(r => r.Likes)
+        .WithOne(ul => ul.Review)
+        .HasForeignKey(ul => ul.ReviewId)
+        .IsRequired(true);
+        //*********** Review-UserThumb One-to-Many *********
+        modelBuilder.Entity<App_Review_DbModel>()
+        .HasMany(r => r.Thumbs)
+        .WithOne(ul => ul.Review)
+        .HasForeignKey(t => t.ReviewId)
+        .IsRequired(true);
+        //*********** Review-UserStarRate One-to-Many *********
+        modelBuilder.Entity<App_Review_DbModel>()
+        .HasMany(r => r.StarRates)
+        .WithOne(sr => sr.Review)
+        .HasForeignKey(sr => sr.ReviewId)
+        .IsRequired(true);
+        //*********** ParentReview-Comment One-to-Many *********
+        modelBuilder.Entity<App_Review_DbModel>()
+        .HasMany(r => r.Comments)
+        .WithOne(c => c.ParentReview)
+        .HasForeignKey(r => r.ParentReviewId)
+        .IsRequired(true);
+
+
+        //************************** join tables ***************************
         //************************** ParentLib_ChildShelf ***************************
-        modelBuilder.Entity<App_ParentLibrary_ChildShelf_DbModel>()
+        modelBuilder.Entity<App_LibraryShelf_DbModel>()
         .HasKey(p => new { p.ParentLibId, p.ShelfId });
-
         //************************** ParentLib_ChildShelf ***************************
-        modelBuilder.Entity<App_ParentShelf_ChildDocument_DbModel>()
+        modelBuilder.Entity<App_ShelfDocument_DbModel>()
         .HasKey(p => new { p.ParentShelfId, p.DocumentId });
+
+        //************************** UserLike ***************************
+        modelBuilder.Entity<App_UserLike_DbModel>()
+        .HasKey(ul => new { ul.UserId, ul.ReviewId });
+        //************************** UserThumb ***************************
+        modelBuilder.Entity<App_UserThumb_DbModel>()
+        .HasKey(tu => new { tu.UserId, tu.ReviewId });
+        //************************** UserStarRate ***************************
+        modelBuilder.Entity<App_UserStarRate_DbModel>()
+        .HasKey(sr => new { sr.UserId, sr.ReviewId });
+
+        //************************** Follow ***************************
+        modelBuilder.Entity<App_FollowUser_DbModel>()
+        .HasKey(f => new { f.FollowerId, f.FollowingUserId });
+        modelBuilder.Entity<App_FollowLibrary_DbModel>()
+        .HasKey(f => new { f.FollowerId, f.FollowingLibraryId });
+        modelBuilder.Entity<App_FollowShelf_DbModel>()
+        .HasKey(f => new { f.FollowerId, f.FollowingShelfId });
+        modelBuilder.Entity<App_FollowDocument_DbModel>()
+        .HasKey(f => new { f.FollowerId, f.FollowingDocumentId });
 
 
         //*************************** Indexes *********************************
@@ -102,15 +243,40 @@ public class Application_DbContext : DbContext
 
         modelBuilder.Entity<App_Library_DbModel>()
         .HasIndex(u => u.CreatedAt);
-
         modelBuilder.Entity<App_Shelf_DbModel>()
         .HasIndex(u => u.CreatedAt);
-
         modelBuilder.Entity<App_Document_DbModel>()
         .HasIndex(u => u.CreatedAt);
-
         modelBuilder.Entity<App_Element_DbModel>()
         .HasIndex(u => u.CreatedAt);
+
+        modelBuilder.Entity<App_UserLike_DbModel>()
+        .HasIndex(u => new { u.ReviewId, u.CreatedAt });
+        modelBuilder.Entity<App_UserThumb_DbModel>()
+        .HasIndex(u => new { u.ReviewId, u.CreatedAt });
+        modelBuilder.Entity<App_UserThumb_DbModel>()
+        .HasIndex(u => new { u.ReviewId, u.IsUp });
+        modelBuilder.Entity<App_UserStarRate_DbModel>()
+        .HasIndex(u => new { u.ReviewId, u.CreatedAt });
+        modelBuilder.Entity<App_Comment_DbModel>()
+        .HasIndex(u => new { u.ParentReviewId, u.CreatedAt });
+
+        //******* Constraints **********
+        /*/ Ensure a Review points to EITHER a Document OR a Comment (not both, not neither)
+        modelBuilder.Entity<App_Review_DbModel>()
+        .ToTable(t => t.HasCheckConstraint(
+            "CK_Review_SingleTarget",
+            "(\"DocumentId\" IS NOT NULL AND \"CommentId\" IS NULL) OR (\"DocumentId\" IS NULL AND \"CommentId\" IS NOT NULL)"
+        ));
+
+        // Ensure star ratings stay between 1 and 5
+        modelBuilder.Entity<App_UserStarRate_DbModel>()
+        .ToTable(t => t.HasCheckConstraint("CK_UserStarRate_Rate", "\"Rate\" >= 1 AND \"Rate\" <= 5"));
+
+        // Prevent a user from following themselves
+        modelBuilder.Entity<App_FollowUser_DbModel>()
+        .ToTable(t => t.HasCheckConstraint("CK_FollowUser_NoSelfFollow", "\"FollowerId\" <> \"FollowingUserId\""));
+        */
     }
 }
 
@@ -125,6 +291,49 @@ public class App_User_DbModel
     public ICollection<App_Shelf_DbModel> Shelves { get; set; } = [];
     public ICollection<App_Document_DbModel> Documents { get; set; } = [];
     public ICollection<App_Element_DbModel> Elements { get; set; } = [];
+
+    public ICollection<App_FollowUser_DbModel> Followers { get; set; } = [];
+    public ICollection<App_FollowUser_DbModel> FollowingUsers { get; set; } = [];
+    public ICollection<App_FollowLibrary_DbModel> FollowingLibraries { get; set; } = [];
+    public ICollection<App_FollowShelf_DbModel> FollowingShelves { get; set; } = [];
+    public ICollection<App_FollowDocument_DbModel> FollowingDocuments { get; set; } = [];
+
+    public ICollection<App_UserLike_DbModel> Likes { get; set; } = [];
+    public ICollection<App_UserThumb_DbModel> Thumbs { get; set; } = [];
+    public ICollection<App_UserStarRate_DbModel> StarRates { get; set; } = [];
+    public ICollection<App_Comment_DbModel> Comments { get; set; } = [];
+}
+public class App_FollowUser_DbModel
+{
+    public Guid FollowerId { get; set; }
+    public App_User_DbModel Follower { get; set; } = null!;
+
+    public Guid FollowingUserId { get; set; }
+    public App_User_DbModel FollowingUser { get; set; } = null!;
+}
+public class App_FollowLibrary_DbModel
+{
+    public Guid FollowerId { get; set; }
+    public App_User_DbModel Follower { get; set; } = null!;
+
+    public Guid FollowingLibraryId { get; set; }
+    public App_Library_DbModel FollowingLibrary { get; set; } = null!;
+}
+public class App_FollowShelf_DbModel
+{
+    public Guid FollowerId { get; set; }
+    public App_User_DbModel Follower { get; set; } = null!;
+
+    public Guid FollowingShelfId { get; set; }
+    public App_Shelf_DbModel FollowingShelf { get; set; } = null!;
+}
+public class App_FollowDocument_DbModel
+{
+    public Guid FollowerId { get; set; }
+    public App_User_DbModel Follower { get; set; } = null!;
+
+    public Guid FollowingDocumentId { get; set; }
+    public App_Document_DbModel FollowingDocument { get; set; } = null!;
 }
 public class App_Library_DbModel
 {
@@ -135,7 +344,8 @@ public class App_Library_DbModel
     public Guid OwnerId { get; set; }
     public App_User_DbModel Owner { get; set; } = null!;
 
-    public ICollection<App_ParentLibrary_ChildShelf_DbModel> Shelves { get; set; } = [];
+    public ICollection<App_LibraryShelf_DbModel> Shelves { get; set; } = [];
+    public ICollection<App_FollowLibrary_DbModel> Followers { get; set; } = [];
 }
 public class App_Shelf_DbModel
 {
@@ -146,23 +356,41 @@ public class App_Shelf_DbModel
     public Guid OwnerId { get; set; }
     public App_User_DbModel Owner { get; set; } = null!;
 
-    public ICollection<App_ParentLibrary_ChildShelf_DbModel> ParentLibraries { get; set; } = [];
-    public ICollection<App_ParentShelf_ChildDocument_DbModel> Documents { get; set; } = [];
+    public ICollection<App_LibraryShelf_DbModel> ParentLibraries { get; set; } = [];
+    public ICollection<App_ShelfDocument_DbModel> Documents { get; set; } = [];
+    public ICollection<App_FollowShelf_DbModel> Followers { get; set; } = [];
 }
+public class App_LibraryShelf_DbModel
+{
+    public Guid ParentLibId { get; set; }
+    public App_Library_DbModel ParentLib { get; set; } = null!;
 
+    public Guid ShelfId { get; set; }
+    public App_Shelf_DbModel Shelf { get; set; } = null!;
+}
 public class App_Document_DbModel
 {
     [Key]
     public Guid Id { get; set; }
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public Guid OwnerId { get; set; }
     public App_User_DbModel Owner { get; set; } = null!;
 
-    public ICollection<App_ParentShelf_ChildDocument_DbModel> ParentShelves { get; set; } = [];
+    public ICollection<App_ShelfDocument_DbModel> ParentShelves { get; set; } = [];
     public ICollection<App_Element_DbModel> Elements { get; set; } = [];
-}
 
+    public App_Review_DbModel? Review { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public ICollection<App_FollowDocument_DbModel> Followers { get; set; } = [];
+}
+public class App_ShelfDocument_DbModel
+{
+    public Guid ParentShelfId { get; set; }
+    public App_Shelf_DbModel ParentShelf { get; set; } = null!;
+
+    public Guid DocumentId { get; set; }
+    public App_Document_DbModel Document { get; set; } = null!;
+}
 public class App_Element_DbModel
 {
     [Key]
@@ -176,23 +404,70 @@ public class App_Element_DbModel
     public App_Document_DbModel ParentDocument { get; set; } = null!;
 }
 
-// ********** join tables **********
-public class App_ParentLibrary_ChildShelf_DbModel
+public class App_Review_DbModel
 {
-    public Guid ParentLibId { get; set; }
-    public App_Library_DbModel ParentLib { get; set; } = null!;
+    [Key]
+    public Guid Id { get; set; }
 
-    public Guid ShelfId { get; set; }
-    public App_Shelf_DbModel Shelf { get; set; } = null!;
+    public Guid? DocumentId { get; set; }
+    public App_Document_DbModel? Document { get; set; }
+
+    public Guid? CommentId { get; set; }
+    public App_Comment_DbModel? Comment { get; set; }
+
+    public ICollection<App_UserLike_DbModel> Likes { get; set; } = [];
+    public ICollection<App_UserThumb_DbModel> Thumbs { get; set; } = [];
+    public ICollection<App_UserStarRate_DbModel> StarRates { get; set; } = [];
+    public ICollection<App_Comment_DbModel> Comments { get; set; } = [];
 }
-public class App_ParentShelf_ChildDocument_DbModel
+public class App_UserLike_DbModel
 {
-    public Guid ParentShelfId { get; set; }
-    public App_Shelf_DbModel ParentShelf { get; set; } = null!;
+    public Guid ReviewId { get; set; }
+    public App_Review_DbModel Review { get; set; } = null!;
+    public Guid UserId { get; set; }
+    public App_User_DbModel User { get; set; } = null!;
 
-    public Guid DocumentId { get; set; }
-    public App_Document_DbModel Document { get; set; } = null!;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
+public class App_UserThumb_DbModel
+{
+    public Guid ReviewId { get; set; }
+    public App_Review_DbModel Review { get; set; } = null!;
+    public Guid UserId { get; set; }
+    public App_User_DbModel User { get; set; } = null!;
+
+    public bool IsUp { get; set; }
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+public class App_UserStarRate_DbModel
+{
+    public Guid ReviewId { get; set; }
+    public App_Review_DbModel Review { get; set; } = null!;
+    public Guid UserId { get; set; }
+    public App_User_DbModel User { get; set; } = null!;
+
+    //[Range(1, 5)]
+    public byte Rate { get; set; } = 1;
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+public class App_Comment_DbModel
+{
+    [Key]
+    public Guid Id { get; set; }
+
+    public Guid WriterId { get; set; }
+    public App_User_DbModel Writer { get; set; } = null!;
+
+    public Guid ParentReviewId { get; set; }
+    public App_Review_DbModel ParentReview { get; set; } = null!;
+
+    public App_Review_DbModel? Review { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+
 
 
 // ********** Storage **********

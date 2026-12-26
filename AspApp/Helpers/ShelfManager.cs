@@ -29,7 +29,7 @@ public class ShelfManager
         {
             Owner = model.Owner,
         };
-        App_ParentLibrary_ChildShelf_DbModel newParentLibChildShelfRel = new()
+        App_LibraryShelf_DbModel newParentLibChildShelfRel = new()
         {
             ParentLib = model.ParentLib,
             Shelf = newShelf,

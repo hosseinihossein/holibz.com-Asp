@@ -32,7 +32,7 @@ public class DocumentManager
         {
             Owner = model.Owner,
         };
-        App_ParentShelf_ChildDocument_DbModel newParentShelfChildDoc = new()
+        App_ShelfDocument_DbModel newParentShelfChildDoc = new()
         {
             ParentShelf = model.ParentShelf,
             Document = newDoc,
