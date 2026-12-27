@@ -243,7 +243,7 @@ public class ElementController : ControllerBase
 
         if (!Guid.TryParseExact(elementId, "D", out Guid elmntGuid))
         {
-            ModelState.AddModelError("User", "Couldn't parse user id!");
+            ModelState.AddModelError("ElementId", "Couldn't parse Element id!");
             return BadRequest(ModelState);
         }
 

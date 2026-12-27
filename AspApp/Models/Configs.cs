@@ -31,6 +31,7 @@ public class MongoDbConfigs
     public string ShelfCollection { get; }
     public string DocumentCollection { get; }
     public string ElementCollection { get; }
+    public string ReviewCollection { get; }
 
 
     public MongoDbConfigs(IConfiguration configuration)
@@ -40,10 +41,13 @@ public class MongoDbConfigs
         AppDb = configuration.GetValue<string>("MongoDb:AppDb")!;
 
         ProfileCollection = configuration.GetValue<string>("MongoDb:ProfileCollection")!;
+
         LibraryCollection = configuration.GetValue<string>("MongoDb:LibraryCollection")!;
         ShelfCollection = configuration.GetValue<string>("MongoDb:ShelfCollection")!;
         DocumentCollection = configuration.GetValue<string>("MongoDb:DocumentCollection")!;
         ElementCollection = configuration.GetValue<string>("MongoDb:ElementCollection")!;
+
+        ReviewCollection = configuration.GetValue<string>("MongoDb:ReviewCollection")!;
     }
 }
 

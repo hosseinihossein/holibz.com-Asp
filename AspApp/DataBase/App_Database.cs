@@ -41,79 +41,79 @@ public class Application_DbContext : DbContext
         .HasMany(u => u.Libraries)
         .WithOne(l => l.Owner)
         .HasForeignKey(l => l.OwnerId)
-        .IsRequired(true);
+        .OnDelete(DeleteBehavior.Restrict);
         //*********** User-Shelves One-To-Many *********
         modelBuilder.Entity<App_User_DbModel>()
         .HasMany(u => u.Shelves)
         .WithOne(sh => sh.Owner)
         .HasForeignKey(sh => sh.OwnerId)
-        .IsRequired(true);
+        .OnDelete(DeleteBehavior.Restrict);
         //*********** User-Docs One-To-Many *********
         modelBuilder.Entity<App_User_DbModel>()
         .HasMany(u => u.Documents)
         .WithOne(d => d.Owner)
         .HasForeignKey(d => d.OwnerId)
-        .IsRequired(true);
+        .OnDelete(DeleteBehavior.Restrict);
         //*********** User-Elements One-To-Many *********
         modelBuilder.Entity<App_User_DbModel>()
         .HasMany(u => u.Elements)
         .WithOne(e => e.Owner)
         .HasForeignKey(e => e.OwnerId)
-        .IsRequired(true);
+        .OnDelete(DeleteBehavior.Restrict);
         //*********** User-Likes One-To-Many *********
         modelBuilder.Entity<App_User_DbModel>()
         .HasMany(u => u.Likes)
         .WithOne(ul => ul.User)
         .HasForeignKey(ul => ul.UserId)
-        .IsRequired(true);
+        .OnDelete(DeleteBehavior.Restrict);
         //*********** User-Thumbs One-To-Many *********
         modelBuilder.Entity<App_User_DbModel>()
         .HasMany(u => u.Thumbs)
         .WithOne(tu => tu.User)
         .HasForeignKey(tu => tu.UserId)
-        .IsRequired(true);
+        .OnDelete(DeleteBehavior.Restrict);
         //*********** User-StarRates One-To-Many *********
         modelBuilder.Entity<App_User_DbModel>()
         .HasMany(u => u.StarRates)
         .WithOne(sr => sr.User)
         .HasForeignKey(sr => sr.UserId)
-        .IsRequired(true);
+        .OnDelete(DeleteBehavior.Restrict);
         //*********** User-Comments One-To-Many *********
         modelBuilder.Entity<App_User_DbModel>()
         .HasMany(u => u.Comments)
         .WithOne(c => c.Writer)
         .HasForeignKey(c => c.WriterId)
-        .IsRequired(true);
+        .OnDelete(DeleteBehavior.Restrict);
         //*********** User-Followers One-To-Many *********
         modelBuilder.Entity<App_User_DbModel>()
         .HasMany(u => u.Followers)
         .WithOne(f => f.FollowingUser)
         .HasForeignKey(f => f.FollowingUserId)
-        .IsRequired(true);
+        .OnDelete(DeleteBehavior.Restrict);
         //*********** User-FollowingUsers One-To-Many *********
         modelBuilder.Entity<App_User_DbModel>()
         .HasMany(u => u.FollowingUsers)
         .WithOne(f => f.Follower)
         .HasForeignKey(f => f.FollowerId)
-        .IsRequired(true);
+        .OnDelete(DeleteBehavior.Restrict);
         //*********** User-FollowLibraries One-To-Many *********
         modelBuilder.Entity<App_User_DbModel>()
         .HasMany(u => u.FollowingLibraries)
         .WithOne(f => f.Follower)
         .HasForeignKey(f => f.FollowerId)
-        .IsRequired(true);
+        .OnDelete(DeleteBehavior.Restrict);
         //*********** User-FollowShelves One-To-Many *********
         modelBuilder.Entity<App_User_DbModel>()
         .HasMany(u => u.FollowingShelves)
         .WithOne(f => f.Follower)
         .HasForeignKey(f => f.FollowerId)
-        .IsRequired(true);
+        .OnDelete(DeleteBehavior.Restrict);
         //*********** User-FollowDocuments One-To-Many *********
         modelBuilder.Entity<App_User_DbModel>()
         .HasMany(u => u.FollowingDocuments)
         .WithOne(f => f.Follower)
         .HasForeignKey(f => f.FollowerId)
-        .IsRequired(true);
+        .OnDelete(DeleteBehavior.Restrict);
 
         //************************** Library ***************************
         //*********** Library-ChildShelves One-To-Many *********
@@ -171,16 +171,17 @@ public class Application_DbContext : DbContext
 
         //************************** Review ***************************
         //*********** Review-Document One-to-One *********
+        // Document is set as parent and Review as child, because DocumentId is specified as ForeignKey
         modelBuilder.Entity<App_Review_DbModel>()
-        .HasOne(r => r.Document)
+        .HasOne(r => r.ParentDocument)
         .WithOne(d => d.Review)
-        .HasForeignKey<App_Review_DbModel>(r => r.DocumentId)
+        .HasForeignKey<App_Review_DbModel>(r => r.ParentDocumentId)
         .OnDelete(DeleteBehavior.Cascade);
         //*********** Review-Comment One-to-One *********
         modelBuilder.Entity<App_Review_DbModel>()
-        .HasOne(r => r.Comment)
+        .HasOne(r => r.ParentComment)
         .WithOne(d => d.Review)
-        .HasForeignKey<App_Review_DbModel>(r => r.CommentId)
+        .HasForeignKey<App_Review_DbModel>(r => r.ParentCommentId)
         .OnDelete(DeleteBehavior.Cascade);
         //*********** Review-UserLike One-to-Many *********
         modelBuilder.Entity<App_Review_DbModel>()
@@ -218,13 +219,13 @@ public class Application_DbContext : DbContext
 
         //************************** UserLike ***************************
         modelBuilder.Entity<App_UserLike_DbModel>()
-        .HasKey(ul => new { ul.UserId, ul.ReviewId });
+        .HasKey(ul => new { ul.ReviewId, ul.UserId });
         //************************** UserThumb ***************************
         modelBuilder.Entity<App_UserThumb_DbModel>()
-        .HasKey(tu => new { tu.UserId, tu.ReviewId });
+        .HasKey(tu => new { tu.ReviewId, tu.UserId });
         //************************** UserStarRate ***************************
         modelBuilder.Entity<App_UserStarRate_DbModel>()
-        .HasKey(sr => new { sr.UserId, sr.ReviewId });
+        .HasKey(sr => new { sr.ReviewId, sr.UserId });
 
         //************************** Follow ***************************
         modelBuilder.Entity<App_FollowUser_DbModel>()
@@ -250,16 +251,26 @@ public class Application_DbContext : DbContext
         modelBuilder.Entity<App_Element_DbModel>()
         .HasIndex(u => u.CreatedAt);
 
+        modelBuilder.Entity<App_Review_DbModel>()
+        .HasIndex(r => new { r.ParentDocumentId, r.Score })
+        .IsDescending(false, true);
+        modelBuilder.Entity<App_Review_DbModel>()
+        .HasIndex(r => new { r.ParentCommentId, r.Score })
+        .IsDescending(false, true);
         modelBuilder.Entity<App_UserLike_DbModel>()
         .HasIndex(u => new { u.ReviewId, u.CreatedAt });
         modelBuilder.Entity<App_UserThumb_DbModel>()
-        .HasIndex(u => new { u.ReviewId, u.CreatedAt });
+        .HasIndex(t => new { t.ReviewId, t.CreatedAt });
         modelBuilder.Entity<App_UserThumb_DbModel>()
-        .HasIndex(u => new { u.ReviewId, u.IsUp });
+        .HasIndex(t => new { t.ReviewId, t.IsUp });
         modelBuilder.Entity<App_UserStarRate_DbModel>()
-        .HasIndex(u => new { u.ReviewId, u.CreatedAt });
+        .HasIndex(sr => new { sr.ReviewId, sr.CreatedAt });
+        /*modelBuilder.Entity<App_Comment_DbModel>()
+        .HasIndex(c => new { c.ParentReviewId, c.CreatedAt });*/
         modelBuilder.Entity<App_Comment_DbModel>()
-        .HasIndex(u => new { u.ParentReviewId, u.CreatedAt });
+        .HasIndex(c => new { c.ParentReviewId, c.IsPinned, c.CreatedAt })
+        .IsDescending(false, true, true)
+        .IncludeProperties(c => new { c.WriterId }); // Avoids table lookups!
 
         //******* Constraints **********
         /*/ Ensure a Review points to EITHER a Document OR a Comment (not both, not neither)
@@ -379,7 +390,7 @@ public class App_Document_DbModel
     public ICollection<App_ShelfDocument_DbModel> ParentShelves { get; set; } = [];
     public ICollection<App_Element_DbModel> Elements { get; set; } = [];
 
-    public App_Review_DbModel? Review { get; set; }
+    public App_Review_DbModel Review { get; set; } = null!;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public ICollection<App_FollowDocument_DbModel> Followers { get; set; } = [];
 }
@@ -409,11 +420,13 @@ public class App_Review_DbModel
     [Key]
     public Guid Id { get; set; }
 
-    public Guid? DocumentId { get; set; }
-    public App_Document_DbModel? Document { get; set; }
+    public int Score { get; set; } = 0;
 
-    public Guid? CommentId { get; set; }
-    public App_Comment_DbModel? Comment { get; set; }
+    public Guid? ParentDocumentId { get; set; }
+    public App_Document_DbModel? ParentDocument { get; set; }
+
+    public Guid? ParentCommentId { get; set; }
+    public App_Comment_DbModel? ParentComment { get; set; }
 
     public ICollection<App_UserLike_DbModel> Likes { get; set; } = [];
     public ICollection<App_UserThumb_DbModel> Thumbs { get; set; } = [];
@@ -463,8 +476,12 @@ public class App_Comment_DbModel
     public Guid ParentReviewId { get; set; }
     public App_Review_DbModel ParentReview { get; set; } = null!;
 
-    public App_Review_DbModel? Review { get; set; }
+    public App_Review_DbModel Review { get; set; } = null!;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public bool IsPinned { get; set; } = false;
+
+    [MaxLength(400)]
+    public string Text { get; set; } = string.Empty;
 }
 
 

@@ -176,8 +176,8 @@ public class UserProfileController : ControllerBase
     }*/
 
     [HttpPost]
-    [Authorize]
     [ValidateAntiForgeryToken]
+    [Authorize]
     public async Task<IActionResult> SubmitProfileName([FromForm][StringLength(60)] string name)
     {
         if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
@@ -197,8 +197,8 @@ public class UserProfileController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize]
     [ValidateAntiForgeryToken]
+    [Authorize]
     public async Task<IActionResult> SubmitDescription([FromForm][StringLength(400)] string description)
     {
         if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))

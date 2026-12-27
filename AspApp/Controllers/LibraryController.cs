@@ -78,8 +78,8 @@ public class LibraryController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize]
     [ValidateAntiForgeryToken]
+    [Authorize]
     [RequestSizeLimit(256 * 1024)]//120 KB for image and some extra for other data like title, description ...
     public async Task<IActionResult> SubmitNewLibrary([FromForm] Library_NewLibrary_FormModel formModel)
     {
@@ -204,8 +204,8 @@ public class LibraryController : ControllerBase
     }*/
 
     [HttpPost]
-    [Authorize]
     [ValidateAntiForgeryToken]
+    [Authorize]
     public async Task<IActionResult> SubmitTitle([FromForm] Library_SubmitTitle_FormModel formModel)
     {
         if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
@@ -247,8 +247,8 @@ public class LibraryController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize]
     [ValidateAntiForgeryToken]
+    [Authorize]
     public async Task<IActionResult> SubmitDescription([FromForm] Library_SubmitDescription_FormModel formModel)
     {
         if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))

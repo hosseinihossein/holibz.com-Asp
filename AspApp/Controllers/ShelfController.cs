@@ -209,8 +209,8 @@ public class ShelfController : ControllerBase
     }*/
 
     [HttpPost]
-    [Authorize]
     [ValidateAntiForgeryToken]
+    [Authorize]
     public async Task<IActionResult> SubmitTitle([FromForm] Shelf_SubmitTitle_FormModel formModel)
     {
         if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
@@ -252,8 +252,8 @@ public class ShelfController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize]
     [ValidateAntiForgeryToken]
+    [Authorize]
     public async Task<IActionResult> SubmitDescription([FromForm] Shelf_SubmitDescription_FormModel formModel)
     {
         if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
