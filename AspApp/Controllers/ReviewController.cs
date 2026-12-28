@@ -48,9 +48,9 @@ public class ReviewController : ControllerBase
                 NumberOfComments = r.Comments.Count,
                 NumberOfLikes = r.Likes.Count,
                 ILiked = myGuid != null && r.Likes.Any(ul => ul.UserId == myGuid),
-                NumberOfThumbsUp = r.Thumbs.Count(t => t.IsUp),
+                NumberOfThumbUps = r.Thumbs.Count(t => t.IsUp),
                 IThumbUp = myGuid != null && r.Thumbs.Any(t => t.UserId == myGuid && t.IsUp),
-                NumberOfThumbsDown = r.Thumbs.Count(t => !t.IsUp),
+                NumberOfThumbDowns = r.Thumbs.Count(t => !t.IsUp),
                 IThumbDown = myGuid != null && r.Thumbs.Any(t => t.UserId == myGuid && !t.IsUp),
                 StarRate = new Review_StarRate_InfoModel
                 {
@@ -71,6 +71,37 @@ public class ReviewController : ControllerBase
         return Ok(reviewInfo);
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize]
+    public async Task<IActionResult> SubmitToggleLike([FromQuery] Guid reviewId)
+    {
+        //return { numberOfLikes: number }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize]
+    public async Task<IActionResult> SubmitToggleThumbUp([FromQuery] Guid reviewId)
+    {
+        // return { numberOfThumbUps: number }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize]
+    public async Task<IActionResult> SubmitToggleThumbDown([FromQuery] Guid reviewId)
+    {
+        // return { numberOfThumbDowns: number }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize]
+    public async Task<IActionResult> SubmitStarRate([FromQuery] Guid reviewId, [FromQuery] int rate)
+    {
+        // return { rateSum: number, numberOfRates: number }
+    }
 
     [HttpGet]
     public async Task<IActionResult> GetCommentIdsOfReview(

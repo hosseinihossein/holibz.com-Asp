@@ -42,15 +42,9 @@ public class UserProfileController : ControllerBase
 
 
     [HttpGet]
-    public async Task<IActionResult> GetProfileInfo([FromQuery][StringLength(36)] string userId)
+    public async Task<IActionResult> GetProfileInfo([FromQuery] Guid userId)
     {
-        if (!Guid.TryParseExact(userId, "D", out Guid userGuid))
-        {
-            ModelState.AddModelError("User", "Couldn't parse user id!");
-            return BadRequest(ModelState);
-        }
-
-        BsonDocument? bsonDoc = await _bsonManager.GetFirstBsonDoc(_profileCollection, userGuid);
+        BsonDocument? bsonDoc = await _bsonManager.GetFirstBsonDoc(_profileCollection, userId);
 
         if (bsonDoc is null)
         {
@@ -60,120 +54,19 @@ public class UserProfileController : ControllerBase
         return Ok(_bsonManager.BsonToDictionary(bsonDoc));
     }
 
-    /*[HttpGet]
-    public async Task<IActionResult> GetUserAvatarUrl([FromQuery][StringLength(36)] string userId)
+    [HttpGet]
+    public async Task<IActionResult> GetProfileBrief([FromQuery] Guid userId)
     {
-        if (!Guid.TryParseExact(userId, "D", out Guid userGuid))
-        {
-            ModelState.AddModelError("User", "Couldn't parse user id!");
-            return BadRequest(ModelState);
-        }
+        BsonDocument? bsonDoc = await _bsonManager.GetFirstBsonDoc(_profileCollection, userId,
+        ["hasImage", "imageVersion", "avatarUrl"]);
 
-        BsonDocument? bsonDoc = await _bsonManager.GetFirstBsonDoc(_profileCollection, userGuid, ["avatarUrl"]);
         if (bsonDoc is null)
         {
-            ModelState.AddModelError("User", "User Profile not found!");
-            return BadRequest(ModelState);
+            return NotFound(new { message = "User not found!" });
         }
 
-        //delete the avatar file and update database
-        if (bsonDoc.TryGetValue("avatarUrl", out BsonValue bsonValue) && bsonValue.IsString)
-        {
-            string avatarUrl = bsonValue.AsString;
-            if (string.IsNullOrWhiteSpace(avatarUrl))
-            {
-                return Ok(new { avatarUrl });
-            }
-        }
-
-        return Ok(null);
+        return Ok(_bsonManager.BsonToDictionary(bsonDoc));
     }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    [Authorize]
-    [RequestSizeLimit(128 * 1024)]//128 KB
-    public async Task<IActionResult> SubmitUserImage([FromForm] UserImageFile_FormModel formModel)
-    {
-        string? userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParseExact(userIdString, "D", out Guid userGuid))
-        {
-            ModelState.AddModelError("User", "Couldn't parse user id!");
-            return BadRequest(ModelState);
-        }
-
-        BsonDocument? bsonDoc = await _bsonManager.GetFirstBsonDoc(_profileCollection, userGuid, ["avatarUrl"]);
-        if (bsonDoc is null)
-        {
-            ModelState.AddModelError("User", "User Profile not found!");
-            return BadRequest(ModelState);
-        }
-
-        //delete the old avatar file
-        if (bsonDoc.TryGetValue("avatarUrl", out BsonValue bsonValue) && bsonValue.IsString)
-        {
-            string oldAvatarUrl = bsonValue.AsString;
-            if (string.IsNullOrWhiteSpace(oldAvatarUrl))
-            {
-                _storageManager.DeleteUserAvatar(userGuid);
-            }
-        }
-
-        // save new user avatar
-        string avatarUrlPath = await _storageManager.SaveUserAvatar(userGuid, formModel.UserImageFile);
-
-        //update avatarId for user profile document on mongodb
-        var filter = Builders<BsonDocument>.Filter
-        .Eq("_id", new BsonBinaryData(userGuid, GuidRepresentation.Standard));
-
-        var update = Builders<BsonDocument>.Update.Set("avatarUrl", new BsonString(avatarUrlPath));
-
-        await _profileCollection.UpdateOneAsync(filter, update);
-
-        return Ok(new { success = true });
-    }
-    public class UserImageFile_FormModel
-    {
-        public IFormFile UserImageFile { get; set; } = null!;
-    }
-
-    [HttpDelete]
-    [ValidateAntiForgeryToken]
-    [Authorize]
-    public async Task<IActionResult> DeleteUserImage()
-    {
-        if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
-        {
-            ModelState.AddModelError("User", "Couldn't parse user id!");
-            return BadRequest(ModelState);
-        }
-
-        BsonDocument? bsonDoc = await _bsonManager.GetFirstBsonDoc(_profileCollection, userGuid, ["avatarUrl"]);
-        if (bsonDoc is null)
-        {
-            ModelState.AddModelError("User", "User Profile not found!");
-            return BadRequest(ModelState);
-        }
-
-        //delete the avatar file and update database
-        if (bsonDoc.TryGetValue("avatarUrl", out BsonValue bsonValue) && bsonValue.IsString)
-        {
-            string avatarUrl = bsonValue.AsString;
-            if (string.IsNullOrWhiteSpace(avatarUrl))
-            {
-                //delete file
-                _storageManager.DeleteUserAvatar(userGuid);
-
-                //update mongodb
-                var filter = Builders<BsonDocument>.Filter
-                .Eq("_id", new BsonBinaryData(userGuid, GuidRepresentation.Standard));
-                var update = Builders<BsonDocument>.Update.Unset("avatarUrl");
-                await _profileCollection.UpdateOneAsync(filter, update);
-            }
-        }
-
-        return Ok(new { success = true });
-    }*/
 
     [HttpPost]
     [ValidateAntiForgeryToken]

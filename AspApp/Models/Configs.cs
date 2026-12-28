@@ -31,7 +31,6 @@ public class MongoDbConfigs
     public string ShelfCollection { get; }
     public string DocumentCollection { get; }
     public string ElementCollection { get; }
-    public string ReviewCollection { get; }
 
 
     public MongoDbConfigs(IConfiguration configuration)
@@ -47,7 +46,6 @@ public class MongoDbConfigs
         DocumentCollection = configuration.GetValue<string>("MongoDb:DocumentCollection")!;
         ElementCollection = configuration.GetValue<string>("MongoDb:ElementCollection")!;
 
-        ReviewCollection = configuration.GetValue<string>("MongoDb:ReviewCollection")!;
     }
 }
 

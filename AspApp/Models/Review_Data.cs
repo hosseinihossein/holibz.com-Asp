@@ -5,10 +5,10 @@ public class Review_Review_InfoModel
     public int NumberOfLikes { get; set; }
     public bool ILiked { get; set; }
 
-    public int NumberOfThumbsUp { get; set; }
+    public int NumberOfThumbUps { get; set; }
     public bool IThumbUp { get; set; }
 
-    public int NumberOfThumbsDown { get; set; }
+    public int NumberOfThumbDowns { get; set; }
     public bool IThumbDown { get; set; }
 
     public Review_StarRate_InfoModel StarRate { get; set; } = null!;
