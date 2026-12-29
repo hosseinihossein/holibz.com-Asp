@@ -257,8 +257,11 @@ public class Application_DbContext : DbContext
         modelBuilder.Entity<App_Review_DbModel>()
         .HasIndex(r => new { r.ParentCommentId, r.Score })
         .IsDescending(false, true);
+        /*modelBuilder.Entity<App_Review_DbModel>()
+        .HasIndex(r => new { r.Id, r.Score })
+        .IsDescending(false, true);*/
         modelBuilder.Entity<App_UserLike_DbModel>()
-        .HasIndex(u => new { u.ReviewId, u.CreatedAt });
+        .HasIndex(ul => new { ul.ReviewId, ul.CreatedAt });
         modelBuilder.Entity<App_UserThumb_DbModel>()
         .HasIndex(t => new { t.ReviewId, t.CreatedAt });
         modelBuilder.Entity<App_UserThumb_DbModel>()

@@ -15,18 +15,11 @@ namespace AspApp.Controllers;
 [Route("/api/[controller]/[action]")]
 public class ReviewController : ControllerBase
 {
-    //readonly IMongoCollection<BsonDocument> _reviewCollection;
-    //readonly BsonManager _bsonManager;
     readonly Application_DbContext _appDb;
     public ReviewController(
-        //IMongoDatabase mongoAppDb,
-        //MongoDbConfigs mongoDbConfigs,
-        //BsonManager bsonManager,
         Application_DbContext appDb
     )
     {
-        //_reviewCollection = mongoAppDb.GetCollection<BsonDocument>(mongoDbConfigs.ReviewCollection);
-        //_bsonManager = bsonManager;
         _appDb = appDb;
     }
 
@@ -74,25 +67,224 @@ public class ReviewController : ControllerBase
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize]
-    public async Task<IActionResult> SubmitToggleLike([FromQuery] Guid reviewId)
+    public async Task<IActionResult> AddLike([FromQuery] Guid reviewId)
     {
-        //return { numberOfLikes: number }
+        if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
+        {
+            return BadRequest("Couldn't parse user id!");
+        }
+
+        // return if there's already been such a UserLike entity
+        if (await _appDb.UserLikes.AnyAsync(ul => ul.ReviewId == reviewId && ul.UserId == userGuid))
+        {
+            return Ok();
+        }
+
+        // make sure the reviewId exists
+        var reviewInfo = await _appDb.Reviews.Where(r => r.Id == reviewId)
+        .Select(r => new
+        {
+            numberOfLikes = r.Likes.Count,
+        })
+        .FirstOrDefaultAsync();
+
+        if (reviewInfo is null)
+        {
+            return NotFound($"Couldn't find review with id {reviewId}");
+        }
+
+        // add the UserLike entity
+        _appDb.UserLikes.Add(new App_UserLike_DbModel { ReviewId = reviewId, UserId = userGuid });
+        int updated = await _appDb.SaveChangesAsync();
+
+        if (updated > 0)
+        {
+            // add the review score
+            await _appDb.Reviews.Where(r => r.Id == reviewId)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Score, r => r.Score + 1));
+        }
+
+        return Ok(new { numberOfLikes = reviewInfo.numberOfLikes + 1 });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize]
-    public async Task<IActionResult> SubmitToggleThumbUp([FromQuery] Guid reviewId)
+    public async Task<IActionResult> RemoveLike([FromQuery] Guid reviewId)
     {
-        // return { numberOfThumbUps: number }
+        if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
+        {
+            return BadRequest("Couldn't parse user id!");
+        }
+
+        int deleted = await _appDb.UserLikes
+            .Where(ul => ul.ReviewId == reviewId && ul.UserId == userGuid)
+            .ExecuteDeleteAsync();
+
+        if (deleted > 0)
+        {
+            await _appDb.Reviews
+                .Where(r => r.Id == reviewId)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.Score, r => r.Score > 0 ? r.Score - 1 : 0));
+        }
+
+        // get the numberOfLikes
+        /*var reviewInfo = await _appDb.Reviews.Where(r => r.Id == reviewId)
+        .Select(r => new
+        {
+            numberOfLikes = r.Likes.Count,
+        })
+        .FirstOrDefaultAsync();
+
+        if (reviewInfo is null)
+        {
+            return NotFound($"Couldn't find review with id {reviewId}");
+        }
+
+        return Ok(new { reviewInfo.numberOfLikes });*/
+        return Ok();
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize]
-    public async Task<IActionResult> SubmitToggleThumbDown([FromQuery] Guid reviewId)
+    public async Task<IActionResult> AddThumbUp([FromQuery] Guid reviewId)
     {
-        // return { numberOfThumbDowns: number }
+        if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
+        {
+            return BadRequest("Couldn't parse user id!");
+        }
+
+        var info = await _appDb.Reviews
+        .Where(r => r.Id == reviewId)
+        .Select(r => new
+        {
+            thumbInfo = r.Thumbs.FirstOrDefault(t => t.UserId == userGuid), // null if user hasn't voted
+            numberOfThumbUps = r.Thumbs.Count(t => t.IsUp)
+        })
+        .FirstOrDefaultAsync();
+
+        if (info is null)
+        {
+            return NotFound($"Couldn't find the review with id {reviewId}");
+        }
+
+        if (info.thumbInfo is null)
+        {
+            _appDb.UserThumbs.Add(new App_UserThumb_DbModel
+            {
+                IsUp = true,
+                ReviewId = reviewId,
+                UserId = userGuid
+            });
+            int updated = await _appDb.SaveChangesAsync();
+
+            if (updated > 0)
+            {
+                // add the review score
+                await _appDb.Reviews.Where(r => r.Id == reviewId)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.Score, r => r.Score + 1));
+            }
+
+            return Ok(new { numberOfThumbUps = info.numberOfThumbUps + 1 });
+        }
+        else
+        {
+            if (info.thumbInfo.IsUp)
+            {
+                return Ok();
+            }
+
+            await _appDb.UserThumbs.Where(ut => ut.ReviewId == reviewId && ut.UserId == userGuid)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.IsUp, true));
+
+            // I don't want to change the score if the user changes from thumb down to thumb up
+
+            return Ok(new { numberOfThumbUps = info.numberOfThumbUps + 1 });
+        }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize]
+    public async Task<IActionResult> AddThumbDown([FromQuery] Guid reviewId)
+    {
+        if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
+        {
+            return BadRequest("Couldn't parse user id!");
+        }
+
+        var info = await _appDb.Reviews
+        .Where(r => r.Id == reviewId)
+        .Select(r => new
+        {
+            thumbInfo = r.Thumbs.FirstOrDefault(t => t.UserId == userGuid), // null if user hasn't voted
+            numberOfThumbDowns = r.Thumbs.Count(t => !t.IsUp)
+        })
+        .FirstOrDefaultAsync();
+
+        if (info is null)
+        {
+            return NotFound($"Couldn't find the review with id {reviewId}");
+        }
+
+        if (info.thumbInfo is null)
+        {
+            _appDb.UserThumbs.Add(new App_UserThumb_DbModel
+            {
+                IsUp = false,
+                ReviewId = reviewId,
+                UserId = userGuid
+            });
+            int updated = await _appDb.SaveChangesAsync();
+
+            if (updated > 0)
+            {
+                // add the review score even when the user thumb downs(score is based on user reaction, not thumb up or down)
+                await _appDb.Reviews.Where(r => r.Id == reviewId)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.Score, r => r.Score + 1));
+            }
+
+            return Ok(new { numberOfThumbDowns = info.numberOfThumbDowns + 1 });
+        }
+        else
+        {
+            if (!info.thumbInfo.IsUp)
+            {
+                return Ok();
+            }
+
+            await _appDb.UserThumbs.Where(ut => ut.ReviewId == reviewId && ut.UserId == userGuid)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.IsUp, false));
+
+            // I don't want to change the score if the user changes from thumb up to thumb down
+
+            return Ok(new { numberOfThumbDowns = info.numberOfThumbDowns + 1 });
+        }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize]
+    public async Task<IActionResult> RemoveThumbDown([FromQuery] Guid reviewId)
+    {
+        if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
+        {
+            return BadRequest("Couldn't parse user id!");
+        }
+
+        int deleted = await _appDb.UserThumbs
+            .Where(ut => ut.ReviewId == reviewId && ut.UserId == userGuid)
+            .ExecuteDeleteAsync();
+
+        if (deleted > 0)
+        {
+            await _appDb.Reviews
+                .Where(r => r.Id == reviewId)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.Score, r => r.Score > 0 ? r.Score - 1 : 0));
+        }
+
+        return Ok();
     }
 
     [HttpPost]
@@ -100,7 +292,58 @@ public class ReviewController : ControllerBase
     [Authorize]
     public async Task<IActionResult> SubmitStarRate([FromQuery] Guid reviewId, [FromQuery] int rate)
     {
-        // return { rateSum: number, numberOfRates: number }
+        if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
+        {
+            return BadRequest("Couldn't parse user id!");
+        }
+
+        rate = Math.Clamp(rate, 1, 5);
+
+        var info = await _appDb.Reviews.Where(r => r.Id == reviewId)
+        .Select(r => new
+        {
+            numberOfRates = r.StarRates.Count,
+            rateSum = r.StarRates.Sum(sr => (int)sr.Rate),
+            myStarRateInfo = r.StarRates.FirstOrDefault(sr => sr.UserId == userGuid),
+        })
+        .FirstOrDefaultAsync();
+
+        if (info is null)
+        {
+            return NotFound($"Couldn't find review with id {reviewId}");
+        }
+
+        if (info.myStarRateInfo is null)
+        {
+            _appDb.UserStarRates.Add(new App_UserStarRate_DbModel
+            {
+                Rate = (byte)rate,
+                ReviewId = reviewId,
+                UserId = userGuid
+            });
+            int updated = await _appDb.SaveChangesAsync();
+
+            if (updated > 0)
+            {
+                await _appDb.Reviews.Where(r => r.Id == reviewId)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.Score, r => r.Score + 1));
+            }
+
+            return Ok(new { rateSum = info.rateSum + rate, numberOfRates = info.numberOfRates + 1 });
+        }
+        else
+        {
+            if ((int)info.myStarRateInfo.Rate == rate)
+            {
+                return Ok(new { info.rateSum, info.numberOfRates });
+            }
+
+            await _appDb.UserStarRates
+            .Where(sr => sr.ReviewId == reviewId && sr.UserId == userGuid)
+            .ExecuteUpdateAsync(s => s.SetProperty(sr => sr.Rate, (byte)rate));
+
+            return Ok(new { rateSum = info.rateSum + rate - info.myStarRateInfo.Rate, info.numberOfRates });
+        }
     }
 
     [HttpGet]
@@ -119,7 +362,7 @@ public class ReviewController : ControllerBase
             ? parsedGuid
             : null;
 
-        var baseQuery = _appDb.Comments
+        IQueryable<App_Comment_DbModel> baseQuery = _appDb.Comments
             .AsNoTracking()
             .Where(c => c.ParentReviewId == reviewId);
 
@@ -201,6 +444,22 @@ public class ReviewController : ControllerBase
         return Ok(new { success = true });
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize]
+    public async Task<IActionResult> SubmitComment([FromForm] Guid reviewId,
+    [FromForm][StringLength(400)] string commentText)
+    {
+        // return {success:boolean, commentId:string}
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize]
+    public async Task<IActionResult> SubmitTogglePinComment([FromForm] Guid commentId)
+    {
+        // return {success:boolean}
+    }
 
 
 }
