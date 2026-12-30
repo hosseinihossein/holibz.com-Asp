@@ -37,17 +37,17 @@ public class ElementController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetElementInfoModelsOfDoc([FromQuery][StringLength(36)] string docId)
+    public async Task<IActionResult> GetElementInfoModelsOfDoc([FromQuery] Guid docId)
     {
-        if (!Guid.TryParseExact(docId, "D", out Guid docGuid))
+        if (docId == Guid.Empty)
         {
-            ModelState.AddModelError("Document", "Couldn't parse the Document id!");
-            return BadRequest(ModelState);
+            ModelState.AddModelError(nameof(docId), "Document ID cannot be empty.");
+            return ValidationProblem(ModelState);
         }
 
         Dictionary<string, object> condition = new()
         {
-            {"parentDocumentId", docGuid}
+            {"parentDocumentId", docId}
         };
         List<BsonDocument> bsonDocs = await _bsonManager.GetAllBsonDoc(_elementCollection, condition);
 
@@ -57,15 +57,15 @@ public class ElementController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetElementInfo([FromQuery][StringLength(36)] string elementId)
+    public async Task<IActionResult> GetElementInfo([FromQuery] Guid elementId)
     {
-        if (!Guid.TryParseExact(elementId, "D", out Guid elmntGuid))
+        if (elementId == Guid.Empty)
         {
-            ModelState.AddModelError("Element", "Couldn't parse the Element id!");
-            return BadRequest(ModelState);
+            ModelState.AddModelError(nameof(elementId), "Element ID cannot be empty.");
+            return ValidationProblem(ModelState);
         }
 
-        var bsonDoc = await _bsonManager.GetFirstBsonDoc(_elementCollection, elmntGuid);
+        var bsonDoc = await _bsonManager.GetFirstBsonDoc(_elementCollection, elementId);
 
         if (bsonDoc is null)
         {
@@ -115,44 +115,6 @@ public class ElementController : ControllerBase
         return Ok(new { _id = bsonDoc["_id"].AsGuid.ToString("D") });
     }
 
-    /*[HttpPost]
-    [ValidateAntiForgeryToken]
-    [Authorize]
-    [RequestSizeLimit((1 * 1024 * 1024) + (128 * 1024))] // 1 MB for file and 128 KB for other data
-    public async Task<IActionResult> SubmitFile([FromForm] Element_ElementFile_FormModel formModel)
-    {
-        if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
-        {
-            ModelState.AddModelError("User", "Couldn't parse the user id!");
-            return BadRequest(ModelState);
-        }
-
-        if (!Guid.TryParseExact(formModel.ElementId, "D", out Guid elmntGuid))
-        {
-            ModelState.AddModelError("Element", "Couldn't parse the Element id!");
-            return BadRequest(ModelState);
-        }
-
-        if (!await _appDb.Elements.AnyAsync(e => e.Id == elmntGuid && e.OwnerId == userGuid))
-        {
-            ModelState.AddModelError("Element", "Couldn't find the Element!");
-            return BadRequest(ModelState);
-        }
-
-        string validFileName = await _storageManager.SaveElementFile(userGuid, elmntGuid, formModel.FileName, formModel.ChunkBlob);
-        if (validFileName != formModel.FileName)
-        {
-            ModelState.AddModelError("FileName", "Couldn't validate the file name!");
-            return BadRequest(ModelState);
-        }
-
-        if (formModel.ChunkIndex == formModel.TotalChunks - 1)
-        {
-            return Ok(new { Completed = true });
-        }
-
-        return Ok(new { Completed = false, ChunkIndex = formModel.ChunkIndex });
-    }*/
 
 
     [HttpPost]
@@ -233,26 +195,26 @@ public class ElementController : ControllerBase
     [HttpDelete]
     [ValidateAntiForgeryToken]
     [Authorize]
-    public async Task<IActionResult> Delete([FromQuery][StringLength(36)] string elementId)
+    public async Task<IActionResult> Delete([FromQuery] Guid elementId)
     {
+        if (elementId == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(elementId), "Element ID cannot be empty.");
+            return ValidationProblem(ModelState);
+        }
+
         if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
         {
             ModelState.AddModelError("User", "Couldn't parse user id!");
             return BadRequest(ModelState);
         }
 
-        if (!Guid.TryParseExact(elementId, "D", out Guid elmntGuid))
-        {
-            ModelState.AddModelError("ElementId", "Couldn't parse Element id!");
-            return BadRequest(ModelState);
-        }
-
         // delete the file
-        _storageManager.DeleteElementDirectory(userGuid, elmntGuid);
+        _storageManager.DeleteElementDirectory(userGuid, elementId);
 
         // delete on mongodb
         var idFilter = Builders<BsonDocument>.Filter
-        .Eq("_id", new BsonBinaryData(elmntGuid, GuidRepresentation.Standard));
+        .Eq("_id", new BsonBinaryData(elementId, GuidRepresentation.Standard));
 
         var ownerFilter = Builders<BsonDocument>.Filter
         .Eq("ownerId", new BsonBinaryData(userGuid, GuidRepresentation.Standard));
@@ -261,7 +223,7 @@ public class ElementController : ControllerBase
         await _elementCollection.DeleteOneAsync(filter);
 
         // remove from postgres
-        await _appDb.Elements.Where(e => e.Id == elmntGuid && e.OwnerId == userGuid).ExecuteDeleteAsync();
+        await _appDb.Elements.Where(e => e.Id == elementId && e.OwnerId == userGuid).ExecuteDeleteAsync();
 
         return Ok(new { success = true });
     }

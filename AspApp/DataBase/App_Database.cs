@@ -164,17 +164,30 @@ public class Application_DbContext : DbContext
         .IsRequired(true);
         //*********** Document-FollowDocuments One-To-Many *********
         modelBuilder.Entity<App_Document_DbModel>()
-        .HasMany(sh => sh.Followers)
+        .HasMany(d => d.Followers)
         .WithOne(f => f.FollowingDocument)
         .HasForeignKey(f => f.FollowingDocumentId)
         .IsRequired(true);
+        //*********** Document-Review One-To-One *********
+        // Document is set as parent and Review as child, because MainDocumentId is specified as ForeignKey
+        /*modelBuilder.Entity<App_Document_DbModel>()
+        .HasOne(d => d.MainReview)
+        .WithOne(r => r.ParentDocument)
+        .HasForeignKey<App_Review_DbModel>(r => r.ParentDocumentId)
+        .IsRequired(true);*/
+        //*********** Document-SubReviews One-To-Many *********
+        modelBuilder.Entity<App_Document_DbModel>()
+        .HasMany(d => d.SubReviews)
+        .WithOne(r => r.MainDocument)
+        .HasForeignKey(r => r.MainDocumentId)
+        .OnDelete(DeleteBehavior.Restrict);
 
         //************************** Review ***************************
         //*********** Review-Document One-to-One *********
-        // Document is set as parent and Review as child, because DocumentId is specified as ForeignKey
+        // Document is set as parent and Review as child, because ParentDocumentId is specified as ForeignKey
         modelBuilder.Entity<App_Review_DbModel>()
         .HasOne(r => r.ParentDocument)
-        .WithOne(d => d.Review)
+        .WithOne(d => d.MainReview)
         .HasForeignKey<App_Review_DbModel>(r => r.ParentDocumentId)
         .OnDelete(DeleteBehavior.Cascade);
         //*********** Review-Comment One-to-One *********
@@ -276,13 +289,20 @@ public class Application_DbContext : DbContext
         .IncludeProperties(c => new { c.WriterId }); // Avoids table lookups!
 
         //******* Constraints **********
-        /*/ Ensure a Review points to EITHER a Document OR a Comment (not both, not neither)
+        /*
+        // 1. Enforce that a Review belongs to EITHER a Document OR a Comment (mutually exclusive)
         modelBuilder.Entity<App_Review_DbModel>()
-        .ToTable(t => t.HasCheckConstraint(
-            "CK_Review_SingleTarget",
-            "(\"DocumentId\" IS NOT NULL AND \"CommentId\" IS NULL) OR (\"DocumentId\" IS NULL AND \"CommentId\" IS NOT NULL)"
-        ));
+            .ToTable(t => t.HasCheckConstraint(
+                "CK_Review_SingleParent",
+                "(\"ParentDocumentId\" IS NOT NULL AND \"ParentCommentId\" IS NULL) OR (\"ParentDocumentId\" IS NULL AND \"ParentCommentId\" IS NOT NULL)"
+            ));
 
+        // 2. Ensure a Document can only have ONE main review (where ParentCommentId IS NULL)
+        modelBuilder.Entity<App_Review_DbModel>()
+            .HasIndex(r => r.ParentDocumentId)
+            .IsUnique()
+            .HasFilter("\"ParentCommentId\" IS NULL");
+        
         // Ensure star ratings stay between 1 and 5
         modelBuilder.Entity<App_UserStarRate_DbModel>()
         .ToTable(t => t.HasCheckConstraint("CK_UserStarRate_Rate", "\"Rate\" >= 1 AND \"Rate\" <= 5"));
@@ -393,7 +413,8 @@ public class App_Document_DbModel
     public ICollection<App_ShelfDocument_DbModel> ParentShelves { get; set; } = [];
     public ICollection<App_Element_DbModel> Elements { get; set; } = [];
 
-    public App_Review_DbModel Review { get; set; } = null!;
+    public App_Review_DbModel MainReview { get; set; } = null!;
+    public ICollection<App_Review_DbModel> SubReviews { get; set; } = [];
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public ICollection<App_FollowDocument_DbModel> Followers { get; set; } = [];
 }
@@ -427,6 +448,9 @@ public class App_Review_DbModel
 
     public Guid? ParentDocumentId { get; set; }
     public App_Document_DbModel? ParentDocument { get; set; }
+
+    public Guid MainDocumentId { get; set; }
+    public App_Document_DbModel MainDocument { get; set; } = null!;
 
     public Guid? ParentCommentId { get; set; }
     public App_Comment_DbModel? ParentComment { get; set; }
@@ -483,16 +507,6 @@ public class App_Comment_DbModel
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public bool IsPinned { get; set; } = false;
 
-    [MaxLength(400)]
+    [MaxLength(2000)]
     public string Text { get; set; } = string.Empty;
 }
-
-
-
-
-// ********** Storage **********
-/*public class App_Storage_DbModel
-{
-    public string Root { get; set; } = null!;
-    public int SizeKB { get; set; }
-}*/

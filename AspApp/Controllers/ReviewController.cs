@@ -27,6 +27,12 @@ public class ReviewController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetReviewInfo([FromQuery] Guid reviewId)
     {
+        if (reviewId == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(reviewId), "Review ID cannot be empty.");
+            return ValidationProblem(ModelState);
+        }
+
         string? nameIdentifier = User.FindFirstValue(ClaimTypes.NameIdentifier);
         Guid? myGuid =
             Guid.TryParseExact(nameIdentifier, "D", out Guid parsedGuid)
@@ -69,6 +75,11 @@ public class ReviewController : ControllerBase
     [Authorize]
     public async Task<IActionResult> AddLike([FromQuery] Guid reviewId)
     {
+        if (reviewId == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(reviewId), "Review ID cannot be empty.");
+            return ValidationProblem(ModelState);
+        }
         if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
         {
             return BadRequest("Couldn't parse user id!");
@@ -93,18 +104,25 @@ public class ReviewController : ControllerBase
             return NotFound($"Couldn't find review with id {reviewId}");
         }
 
-        // add the UserLike entity
-        _appDb.UserLikes.Add(new App_UserLike_DbModel { ReviewId = reviewId, UserId = userGuid });
-        int updated = await _appDb.SaveChangesAsync();
-
-        if (updated > 0)
+        try
         {
-            // add the review score
-            await _appDb.Reviews.Where(r => r.Id == reviewId)
-            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Score, r => r.Score + 1));
-        }
+            // add the UserLike entity
+            _appDb.UserLikes.Add(new App_UserLike_DbModel { ReviewId = reviewId, UserId = userGuid });
+            int updated = await _appDb.SaveChangesAsync();
 
-        return Ok(new { numberOfLikes = reviewInfo.numberOfLikes + 1 });
+            if (updated > 0)
+            {
+                // add the review score
+                await _appDb.Reviews.Where(r => r.Id == reviewId)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.Score, r => r.Score + 1));
+            }
+
+            return Ok(new { numberOfLikes = reviewInfo.numberOfLikes + 1 });
+        }
+        catch (DbUpdateException)
+        {
+            return Ok(new { reviewInfo.numberOfLikes });
+        }
     }
 
     [HttpPost]
@@ -112,6 +130,11 @@ public class ReviewController : ControllerBase
     [Authorize]
     public async Task<IActionResult> RemoveLike([FromQuery] Guid reviewId)
     {
+        if (reviewId == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(reviewId), "Review ID cannot be empty.");
+            return ValidationProblem(ModelState);
+        }
         if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
         {
             return BadRequest("Couldn't parse user id!");
@@ -128,20 +151,6 @@ public class ReviewController : ControllerBase
                 .ExecuteUpdateAsync(s => s.SetProperty(r => r.Score, r => r.Score > 0 ? r.Score - 1 : 0));
         }
 
-        // get the numberOfLikes
-        /*var reviewInfo = await _appDb.Reviews.Where(r => r.Id == reviewId)
-        .Select(r => new
-        {
-            numberOfLikes = r.Likes.Count,
-        })
-        .FirstOrDefaultAsync();
-
-        if (reviewInfo is null)
-        {
-            return NotFound($"Couldn't find review with id {reviewId}");
-        }
-
-        return Ok(new { reviewInfo.numberOfLikes });*/
         return Ok();
     }
 
@@ -150,6 +159,11 @@ public class ReviewController : ControllerBase
     [Authorize]
     public async Task<IActionResult> AddThumbUp([FromQuery] Guid reviewId)
     {
+        if (reviewId == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(reviewId), "Review ID cannot be empty.");
+            return ValidationProblem(ModelState);
+        }
         if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
         {
             return BadRequest("Couldn't parse user id!");
@@ -177,16 +191,23 @@ public class ReviewController : ControllerBase
                 ReviewId = reviewId,
                 UserId = userGuid
             });
-            int updated = await _appDb.SaveChangesAsync();
-
-            if (updated > 0)
+            try
             {
-                // add the review score
-                await _appDb.Reviews.Where(r => r.Id == reviewId)
-                .ExecuteUpdateAsync(s => s.SetProperty(r => r.Score, r => r.Score + 1));
-            }
+                int updated = await _appDb.SaveChangesAsync();
 
-            return Ok(new { numberOfThumbUps = info.numberOfThumbUps + 1 });
+                if (updated > 0)
+                {
+                    // add the review score
+                    await _appDb.Reviews.Where(r => r.Id == reviewId)
+                    .ExecuteUpdateAsync(s => s.SetProperty(r => r.Score, r => r.Score + 1));
+                }
+
+                return Ok(new { numberOfThumbUps = info.numberOfThumbUps + 1 });
+            }
+            catch (DbUpdateException)
+            {
+                return Ok(new { info.numberOfThumbUps });
+            }
         }
         else
         {
@@ -209,6 +230,11 @@ public class ReviewController : ControllerBase
     [Authorize]
     public async Task<IActionResult> AddThumbDown([FromQuery] Guid reviewId)
     {
+        if (reviewId == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(reviewId), "Review ID cannot be empty.");
+            return ValidationProblem(ModelState);
+        }
         if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
         {
             return BadRequest("Couldn't parse user id!");
@@ -236,16 +262,23 @@ public class ReviewController : ControllerBase
                 ReviewId = reviewId,
                 UserId = userGuid
             });
-            int updated = await _appDb.SaveChangesAsync();
-
-            if (updated > 0)
+            try
             {
-                // add the review score even when the user thumb downs(score is based on user reaction, not thumb up or down)
-                await _appDb.Reviews.Where(r => r.Id == reviewId)
-                .ExecuteUpdateAsync(s => s.SetProperty(r => r.Score, r => r.Score + 1));
-            }
+                int updated = await _appDb.SaveChangesAsync();
 
-            return Ok(new { numberOfThumbDowns = info.numberOfThumbDowns + 1 });
+                if (updated > 0)
+                {
+                    // add the review score even when the user thumb downs(score is based on user reaction, not thumb up or down)
+                    await _appDb.Reviews.Where(r => r.Id == reviewId)
+                    .ExecuteUpdateAsync(s => s.SetProperty(r => r.Score, r => r.Score + 1));
+                }
+
+                return Ok(new { numberOfThumbDowns = info.numberOfThumbDowns + 1 });
+            }
+            catch (DbUpdateException)
+            {
+                return Ok(new { info.numberOfThumbDowns });
+            }
         }
         else
         {
@@ -266,8 +299,13 @@ public class ReviewController : ControllerBase
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize]
-    public async Task<IActionResult> RemoveThumbDown([FromQuery] Guid reviewId)
+    public async Task<IActionResult> RemoveThumb([FromQuery] Guid reviewId)
     {
+        if (reviewId == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(reviewId), "Review ID cannot be empty.");
+            return ValidationProblem(ModelState);
+        }
         if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
         {
             return BadRequest("Couldn't parse user id!");
@@ -292,6 +330,11 @@ public class ReviewController : ControllerBase
     [Authorize]
     public async Task<IActionResult> SubmitStarRate([FromQuery] Guid reviewId, [FromQuery] int rate)
     {
+        if (reviewId == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(reviewId), "Review ID cannot be empty.");
+            return ValidationProblem(ModelState);
+        }
         if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
         {
             return BadRequest("Couldn't parse user id!");
@@ -321,15 +364,23 @@ public class ReviewController : ControllerBase
                 ReviewId = reviewId,
                 UserId = userGuid
             });
-            int updated = await _appDb.SaveChangesAsync();
 
-            if (updated > 0)
+            try
             {
-                await _appDb.Reviews.Where(r => r.Id == reviewId)
-                .ExecuteUpdateAsync(s => s.SetProperty(r => r.Score, r => r.Score + 1));
-            }
+                int updated = await _appDb.SaveChangesAsync();
 
-            return Ok(new { rateSum = info.rateSum + rate, numberOfRates = info.numberOfRates + 1 });
+                if (updated > 0)
+                {
+                    await _appDb.Reviews.Where(r => r.Id == reviewId)
+                    .ExecuteUpdateAsync(s => s.SetProperty(r => r.Score, r => r.Score + 1));
+                }
+
+                return Ok(new { rateSum = info.rateSum + rate, numberOfRates = info.numberOfRates + 1 });
+            }
+            catch (DbUpdateException)
+            {
+                return Ok(new { info.rateSum, info.numberOfRates });
+            }
         }
         else
         {
@@ -353,6 +404,12 @@ public class ReviewController : ControllerBase
         [FromQuery] int take = 10
     )
     {
+        if (reviewId == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(reviewId), "Review ID cannot be empty.");
+            return ValidationProblem(ModelState);
+        }
+
         take = Math.Clamp(take, 1, 50);
         skip = Math.Max(0, skip);
 
@@ -388,6 +445,12 @@ public class ReviewController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetCommentInfo([FromQuery] Guid commentId)
     {
+        if (commentId == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(commentId), "Comment ID cannot be empty.");
+            return ValidationProblem(ModelState);
+        }
+
         var commentInfo = await _appDb.Comments.Where(c => c.Id == commentId)
         .AsNoTracking()
         .Select(c => new Review_Comment_Info
@@ -412,23 +475,41 @@ public class ReviewController : ControllerBase
     [HttpDelete]
     [ValidateAntiForgeryToken]
     [Authorize]
-    public async Task<IActionResult> DeleteComment([FromQuery] Guid commentId)
+    public async Task<IActionResult> DeleteComment([FromQuery] Guid commentId, [FromQuery] Guid mainDocId)
     {
+        if (commentId == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(commentId), "Comment ID cannot be empty.");
+            return ValidationProblem(ModelState);
+        }
+        if (mainDocId == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(mainDocId), "Main Document ID cannot be empty.");
+            return ValidationProblem(ModelState);
+        }
+
         if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
         {
             return BadRequest("Couldn't parse user id!");
         }
 
-        await using var transaction = await _appDb.Database.BeginTransactionAsync();
-
-        Guid? parentReviewId = await _appDb.Comments
-            .Where(c => c.Id == commentId && c.WriterId == userGuid)
-            .Select(c => (Guid?)c.ParentReviewId)
-            .FirstOrDefaultAsync();
-
-        if (parentReviewId == null)
+        var info = await _appDb.Comments
+        .Where(c => c.Id == commentId && c.ParentReview.MainDocumentId == mainDocId)
+        .Select(c => new
         {
-            return NotFound("Comment not found or you don't have permission to delete it.");
+            writerId = c.WriterId,
+            mainDocOwnerId = c.ParentReview.MainDocument.OwnerId,
+            parentReviewId = c.ParentReviewId,
+        })
+        .FirstOrDefaultAsync();
+
+        if (info is null)
+        {
+            return NotFound("Comment not found.");
+        }
+        else if (info.writerId != userGuid && info.mainDocOwnerId != userGuid)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, "You're not allowed to delete this comment.");
         }
 
         await _appDb.Comments
@@ -436,10 +517,9 @@ public class ReviewController : ControllerBase
             .ExecuteDeleteAsync();
 
         await _appDb.Reviews
-            .Where(r => r.Id == parentReviewId.Value)
-            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Score, r => r.Score - 1));
+            .Where(r => r.Id == info.parentReviewId)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Score, r => r.Score > 0 ? r.Score - 1 : 0));
 
-        await transaction.CommitAsync();
 
         return Ok(new { success = true });
     }
@@ -447,18 +527,135 @@ public class ReviewController : ControllerBase
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize]
-    public async Task<IActionResult> SubmitComment([FromForm] Guid reviewId,
-    [FromForm][StringLength(400)] string commentText)
+    public async Task<IActionResult> SubmitComment([FromForm] Guid reviewId, [FromForm] Guid mainDocId,
+    [FromForm][StringLength(2000)] string commentText)
     {
-        // return {success:boolean, commentId:string}
+        if (reviewId == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(reviewId), "Review ID cannot be empty.");
+            return ValidationProblem(ModelState);
+        }
+        if (mainDocId == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(mainDocId), "Main Document ID cannot be empty.");
+            return ValidationProblem(ModelState);
+        }
+
+        if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
+        {
+            return BadRequest("Couldn't parse user id!");
+        }
+
+        commentText = commentText.Trim();
+        if (commentText.Length == 0)
+        {
+            ModelState.AddModelError("commentText", "Comment cannot be empty!");
+            return BadRequest(ModelState);
+        }
+
+        // make sure the reviewId exists
+        if (!await _appDb.Reviews.AnyAsync(r => r.Id == reviewId && r.MainDocumentId == mainDocId))
+        {
+            return NotFound($"Couldn't find the review.");
+        }
+
+        App_Comment_DbModel newComment = new App_Comment_DbModel
+        {
+            ParentReviewId = reviewId,
+            WriterId = userGuid,
+            Text = commentText,
+            Review = new() { MainDocumentId = mainDocId },
+        };
+        _appDb.Comments.Add(newComment);
+        int updated = await _appDb.SaveChangesAsync();
+
+        if (updated > 0)
+        {
+            // add the review score
+            await _appDb.Reviews.Where(r => r.Id == reviewId)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Score, r => r.Score + 1));
+
+            return Ok(new { success = true, commentId = newComment.Id });
+        }
+        return Ok(new { success = false });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize]
-    public async Task<IActionResult> SubmitTogglePinComment([FromForm] Guid commentId)
+    public async Task<IActionResult> PinComment([FromQuery] Guid commentId)
     {
-        // return {success:boolean}
+        if (commentId == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(commentId), "Comment ID cannot be empty.");
+            return ValidationProblem(ModelState);
+        }
+        if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
+        {
+            return BadRequest("Couldn't parse user id!");
+        }
+
+        var info = await _appDb.Comments
+        .Where(c => c.Id == commentId)
+        .Select(c => new
+        {
+            mainDocOwnerId = c.ParentReview.MainDocument.OwnerId,
+        })
+        .FirstOrDefaultAsync();
+
+        if (info == null)
+        {
+            return NotFound("Comment not found.");
+        }
+        else if (info.mainDocOwnerId != userGuid)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, "You don't have permission to pin this comment.");
+        }
+
+        await _appDb.Comments
+        .Where(c => c.Id == commentId)
+        .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsPinned, true));
+
+        return Ok(new { success = true });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize]
+    public async Task<IActionResult> UnPinComment([FromQuery] Guid commentId)
+    {
+        if (commentId == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(commentId), "Comment ID cannot be empty.");
+            return ValidationProblem(ModelState);
+        }
+        if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
+        {
+            return BadRequest("Couldn't parse user id!");
+        }
+
+        var info = await _appDb.Comments
+        .Where(c => c.Id == commentId)
+        .Select(c => new
+        {
+            mainDocOwnerId = c.ParentReview.MainDocument.OwnerId,
+        })
+        .FirstOrDefaultAsync();
+
+        if (info == null)
+        {
+            return NotFound("Comment not found.");
+        }
+        else if (info.mainDocOwnerId != userGuid)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, "You don't have permission to unpin this comment.");
+        }
+
+        await _appDb.Comments
+        .Where(c => c.Id == commentId)
+        .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsPinned, false));
+
+        return Ok(new { success = true });
     }
 
 

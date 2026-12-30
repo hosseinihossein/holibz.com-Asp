@@ -70,16 +70,16 @@ public class ShelfController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetShelfIdsOfLibrary([FromQuery][StringLength(36)] string libId)
+    public async Task<IActionResult> GetShelfIdsOfLibrary([FromQuery] Guid libId)
     {
-        if (!Guid.TryParseExact(libId, "D", out Guid libGuid))
+        if (libId == Guid.Empty)
         {
-            ModelState.AddModelError("Library", "Couldn't parse the Library id!");
-            return BadRequest(ModelState);
+            ModelState.AddModelError(nameof(libId), "Library ID cannot be empty.");
+            return ValidationProblem(ModelState);
         }
 
         // postgres
-        Guid[] shelfIds = await _appDb.Libraries.Where(l => l.Id == libGuid)
+        Guid[] shelfIds = await _appDb.Libraries.Where(l => l.Id == libId)
         .SelectMany(l => l.Shelves)
         .Select(lsh => lsh.ShelfId)
         .ToArrayAsync();
@@ -88,15 +88,15 @@ public class ShelfController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetShelfCardInfo([FromQuery][StringLength(36)] string shelfId)
+    public async Task<IActionResult> GetShelfCardInfo([FromQuery] Guid shelfId)
     {
-        if (!Guid.TryParseExact(shelfId, "D", out Guid shelfGuid))
+        if (shelfId == Guid.Empty)
         {
-            ModelState.AddModelError("Shelf", "Couldn't parse the Shelf id!");
-            return BadRequest(ModelState);
+            ModelState.AddModelError(nameof(shelfId), "Shelf ID cannot be empty.");
+            return ValidationProblem(ModelState);
         }
 
-        var bsonDoc = await _bsonManager.GetFirstBsonDoc(_shelfCollection, shelfGuid);
+        var bsonDoc = await _bsonManager.GetFirstBsonDoc(_shelfCollection, shelfId);
 
         if (bsonDoc is null)
         {
@@ -106,107 +106,6 @@ public class ShelfController : ControllerBase
         return Ok(_bsonManager.BsonToDictionary(bsonDoc));
     }
 
-    /*[HttpPost]
-    [Authorize]
-    [ValidateAntiForgeryToken]
-    [RequestSizeLimit(256 * 1024)]
-    public async Task<IActionResult> SubmitImage([FromForm] Shelf_SubmitImage_FormModel formModel)
-    {
-        string? userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParseExact(userIdString, "D", out Guid userGuid))
-        {
-            ModelState.AddModelError("User", "Couldn't parse user id!");
-            return BadRequest(ModelState);
-        }
-
-        if (!Guid.TryParseExact(formModel.ShelfId, "D", out Guid shelfGuid))
-        {
-            ModelState.AddModelError("Shelf", "Couldn't parse the Shelf id!");
-            return BadRequest(ModelState);
-        }
-
-        Dictionary<string, object> conditions = new()
-        {
-            {"_id",shelfGuid},
-            {"ownerId", userGuid}
-        };
-        BsonDocument? bsonDoc = await _bsonManager.GetFirstBsonDoc(_shelfCollection, conditions, ["imageUrl"]);
-        if (bsonDoc is null)
-        {
-            ModelState.AddModelError("Shelf", "Shelf not found!");
-            return BadRequest(ModelState);
-        }
-
-        //delete the old avatar file
-        if (bsonDoc.TryGetValue("imageUrl", out BsonValue imageUrlBsonValue) && imageUrlBsonValue.IsString)
-        {
-            string imageUrl = imageUrlBsonValue.AsString;
-            if (string.IsNullOrWhiteSpace(imageUrl))
-            {
-                _storageManager.DeleteShelfImage(userGuid, shelfGuid);
-            }
-        }
-
-        // save new image and get it's url here because the lib's owner needs to be checked first
-        string imageUrlPath = await _storageManager.SaveShelfImage(userGuid, shelfGuid, formModel.ImageFile);
-
-        //update avatarId for user profile document on mongodb
-        var filter = Builders<BsonDocument>.Filter
-        .Eq("_id", new BsonBinaryData(shelfGuid, GuidRepresentation.Standard));
-        var update = Builders<BsonDocument>.Update.Set("imageUrl", new BsonString(imageUrlPath));
-        await _shelfCollection.UpdateOneAsync(filter, update);
-
-        return Ok(new { success = true });
-    }
-
-    [HttpDelete]
-    [Authorize]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteImage([FromQuery][StringLength(36)] string shelfId)
-    {
-        if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
-        {
-            ModelState.AddModelError("User", "Couldn't parse user id!");
-            return BadRequest(ModelState);
-        }
-
-        if (!Guid.TryParseExact(shelfId, "D", out Guid shelfGuid))
-        {
-            ModelState.AddModelError("User", "Couldn't parse user id!");
-            return BadRequest(ModelState);
-        }
-
-        Dictionary<string, object> conditions = new()
-        {
-            {"_id",shelfGuid},
-            {"ownerId", userGuid}
-        };
-        BsonDocument? bsonDoc = await _bsonManager.GetFirstBsonDoc(_shelfCollection, conditions, ["imageUrl"]);
-        if (bsonDoc is null)
-        {
-            ModelState.AddModelError("Shelf", "Shelf not found!");
-            return BadRequest(ModelState);
-        }
-
-        //delete the image file and update database
-        if (bsonDoc.TryGetValue("imageUrl", out BsonValue imageUrlBsonValue) && imageUrlBsonValue.IsString)
-        {
-            string imageUrl = imageUrlBsonValue.AsString;
-            if (string.IsNullOrWhiteSpace(imageUrl))
-            {
-                //delete file
-                _storageManager.DeleteShelfImage(userGuid, shelfGuid);
-
-                //update mongodb
-                var filter = Builders<BsonDocument>.Filter
-                .Eq("_id", new BsonBinaryData(shelfGuid, GuidRepresentation.Standard));
-                var update = Builders<BsonDocument>.Update.Unset("imageUrl");
-                await _shelfCollection.UpdateOneAsync(filter, update);
-            }
-        }
-
-        return Ok(new { success = true });
-    }*/
 
     [HttpPost]
     [ValidateAntiForgeryToken]

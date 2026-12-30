@@ -41,15 +41,15 @@ public class LibraryController : ControllerBase
 
 
     [HttpGet]
-    public async Task<IActionResult> GetLibraryCardInfo([FromQuery][StringLength(36)] string libId)
+    public async Task<IActionResult> GetLibraryCardInfo([FromQuery] Guid libId)
     {
-        if (!Guid.TryParseExact(libId, "D", out Guid libGuid))
+        if (libId == Guid.Empty)
         {
-            ModelState.AddModelError("Library", "Couldn't parse library id!");
-            return BadRequest(ModelState);
+            ModelState.AddModelError(nameof(libId), "Library ID cannot be empty.");
+            return ValidationProblem(ModelState);
         }
 
-        BsonDocument? bsonDoc = await _bsonManager.GetFirstBsonDoc(_libraryCollection, libGuid);
+        BsonDocument? bsonDoc = await _bsonManager.GetFirstBsonDoc(_libraryCollection, libId);
 
         if (bsonDoc is null)
         {
@@ -60,16 +60,16 @@ public class LibraryController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetLibraryIdsOfUser([FromQuery][StringLength(36)] string userId)
+    public async Task<IActionResult> GetLibraryIdsOfUser([FromQuery] Guid userId)
     {
-        if (!Guid.TryParseExact(userId, "D", out Guid userGuid))
+        if (userId == Guid.Empty)
         {
-            ModelState.AddModelError("User", "Couldn't parse the user id!");
-            return BadRequest(ModelState);
+            ModelState.AddModelError(nameof(userId), "User ID cannot be empty.");
+            return ValidationProblem(ModelState);
         }
 
         // postgres
-        Guid[] libIds = await _appDb.Users.Where(u => u.Id == userGuid)
+        Guid[] libIds = await _appDb.Users.Where(u => u.Id == userId)
         .SelectMany(u => u.Libraries)
         .Select(l => l.Id)
         .ToArrayAsync();
@@ -101,107 +101,6 @@ public class LibraryController : ControllerBase
         return Ok(new { success = true });
     }
 
-    /*[HttpPost]
-    [Authorize]
-    [ValidateAntiForgeryToken]
-    [RequestSizeLimit(256 * 1024)] // 120 KB plus extra other data
-    public async Task<IActionResult> SubmitImage([FromForm] Library_SubmitImage_FormModel formModel)
-    {
-        string? userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParseExact(userIdString, "D", out Guid userGuid))
-        {
-            ModelState.AddModelError("User", "Couldn't parse user id!");
-            return BadRequest(ModelState);
-        }
-
-        if (!Guid.TryParseExact(formModel.LibraryId, "D", out Guid libGuid))
-        {
-            ModelState.AddModelError("Library", "Couldn't parse the Library id!");
-            return BadRequest(ModelState);
-        }
-
-        Dictionary<string, object> conditions = new()
-        {
-            {"_id",libGuid},
-            {"ownerId", userGuid}
-        };
-        BsonDocument? bsonDoc = await _bsonManager.GetFirstBsonDoc(_libraryCollection, conditions, ["imageUrl"]);
-        if (bsonDoc is null)
-        {
-            ModelState.AddModelError("Library", "Library not found!");
-            return BadRequest(ModelState);
-        }
-
-        //delete the old avatar file
-        if (bsonDoc.TryGetValue("imageUrl", out BsonValue imageUrlBsonValue) && imageUrlBsonValue.IsString)
-        {
-            string imageUrl = imageUrlBsonValue.AsString;
-            if (string.IsNullOrWhiteSpace(imageUrl))
-            {
-                _storageManager.DeleteLibraryImage(userGuid, libGuid);
-            }
-        }
-
-        // save new image and get it's url here because the lib's owner needs to be checked first
-        string imageUrlPath = await _storageManager.SaveLibraryImage(userGuid, libGuid, formModel.ImageFile);
-
-        //update avatarId for user profile document on mongodb
-        var filter = Builders<BsonDocument>.Filter
-        .Eq("_id", new BsonBinaryData(libGuid, GuidRepresentation.Standard));
-        var update = Builders<BsonDocument>.Update.Set("imageUrl", new BsonString(imageUrlPath));
-        await _libraryCollection.UpdateOneAsync(filter, update);
-
-        return Ok(new { success = true });
-    }
-
-    [HttpDelete]
-    [Authorize]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteImage([FromQuery][StringLength(36)] string libraryId)
-    {
-        if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
-        {
-            ModelState.AddModelError("User", "Couldn't parse user id!");
-            return BadRequest(ModelState);
-        }
-
-        if (!Guid.TryParseExact(libraryId, "D", out Guid libGuid))
-        {
-            ModelState.AddModelError("User", "Couldn't parse user id!");
-            return BadRequest(ModelState);
-        }
-
-        Dictionary<string, object> conditions = new()
-        {
-            {"_id",libGuid},
-            {"ownerId", userGuid}
-        };
-        BsonDocument? bsonDoc = await _bsonManager.GetFirstBsonDoc(_libraryCollection, conditions, ["imageUrl"]);
-        if (bsonDoc is null)
-        {
-            ModelState.AddModelError("Library", "Library not found!");
-            return BadRequest(ModelState);
-        }
-
-        //delete the image file and update database
-        if (bsonDoc.TryGetValue("imageUrl", out BsonValue imageUrlBsonValue) && imageUrlBsonValue.IsString)
-        {
-            string imageUrl = imageUrlBsonValue.AsString;
-            if (string.IsNullOrWhiteSpace(imageUrl))
-            {
-                //delete file
-                _storageManager.DeleteLibraryImage(userGuid, libGuid);
-
-                //update mongodb
-                var filter = Builders<BsonDocument>.Filter
-                .Eq("_id", new BsonBinaryData(libGuid, GuidRepresentation.Standard));
-                var update = Builders<BsonDocument>.Update.Unset("imageUrl");
-                await _libraryCollection.UpdateOneAsync(filter, update);
-            }
-        }
-
-        return Ok(new { success = true });
-    }*/
 
     [HttpPost]
     [ValidateAntiForgeryToken]

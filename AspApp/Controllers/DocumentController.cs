@@ -34,41 +34,22 @@ public class DocumentController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetDocIdsOfShelf([FromQuery][StringLength(36)] string shelfId)
+    public async Task<IActionResult> GetDocIdsOfShelf([FromQuery] Guid shelfId)
     {
-        if (!Guid.TryParseExact(shelfId, "D", out Guid shelfGuid))
+        if (shelfId == Guid.Empty)
         {
-            ModelState.AddModelError("Shelf", "Couldn't parse the Shelf id!");
-            return BadRequest(ModelState);
+            ModelState.AddModelError(nameof(shelfId), "Shelf ID cannot be empty.");
+            return ValidationProblem(ModelState);
         }
 
         // postgres
-        Guid[] docIds = await _appDb.Shelves.Where(sh => sh.Id == shelfGuid)
+        Guid[] docIds = await _appDb.Shelves.Where(sh => sh.Id == shelfId)
         .SelectMany(sh => sh.Documents)
         .Select(pShchD => pShchD.DocumentId)
         .ToArrayAsync();
 
         return Ok(new { docIds });
     }
-
-    /*[HttpGet]
-    public async Task<IActionResult> GetDocMiniCardInfo([FromQuery][StringLength(36)] string docId)
-    {
-        if (!Guid.TryParseExact(docId, "D", out Guid docGuid))
-        {
-            ModelState.AddModelError("Document", "Couldn't parse the Document id!");
-            return BadRequest(ModelState);
-        }
-
-        var bsonDoc = await _bsonManager.GetFirstBsonDoc(_documentCollection, docGuid, ["title", "description", "imageUrl"]);
-
-        if (bsonDoc is null)
-        {
-            return NotFound(new { message = "Document not found!" });
-        }
-
-        return Ok(_bsonManager.BsonToDictionary(bsonDoc));
-    }*/
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -103,15 +84,15 @@ public class DocumentController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetDocCardInfo([FromQuery][StringLength(36)] string docId)
+    public async Task<IActionResult> GetDocCardInfo([FromQuery] Guid docId)
     {
-        if (!Guid.TryParseExact(docId, "D", out Guid docGuid))
+        if (docId == Guid.Empty)
         {
-            ModelState.AddModelError("Document", "Couldn't parse the Document id!");
-            return BadRequest(ModelState);
+            ModelState.AddModelError(nameof(docId), "Document ID cannot be empty.");
+            return ValidationProblem(ModelState);
         }
 
-        var bsonDoc = await _bsonManager.GetFirstBsonDoc(_documentCollection, docGuid);
+        var bsonDoc = await _bsonManager.GetFirstBsonDoc(_documentCollection, docId);
 
         if (bsonDoc is null)
         {

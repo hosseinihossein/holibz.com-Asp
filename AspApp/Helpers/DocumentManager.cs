@@ -31,15 +31,18 @@ public class DocumentManager
         App_Document_DbModel newDoc = new()
         {
             Owner = model.Owner,
+            MainReview = new(),
         };
-        App_ShelfDocument_DbModel newParentShelfChildDoc = new()
+        // Link MainDocument via navigation property so EF Core wires both FKs automatically
+        newDoc.MainReview.MainDocument = newDoc;
+        App_ShelfDocument_DbModel newShelfDoc = new()
         {
             ParentShelf = model.ParentShelf,
             Document = newDoc,
         };
 
         _appDb.Documents.Add(newDoc);
-        _appDb.ParentShelf_ChildDoc_Rels.Add(newParentShelfChildDoc);
+        _appDb.ParentShelf_ChildDoc_Rels.Add(newShelfDoc);
         await _appDb.SaveChangesAsync();
 
         // mongodb
@@ -47,8 +50,8 @@ public class DocumentManager
         {
             { "_id", new BsonBinaryData(newDoc.Id, GuidRepresentation.Standard) },
             { "ownerId", new BsonBinaryData(model.Owner.Id, GuidRepresentation.Standard) },
+            { "reviewId", new BsonBinaryData(newDoc.MainReview.Id, GuidRepresentation.Standard) },
             { "title", new BsonString(model.Title) },
-            //{ "totalNumberOfElements", new BsonInt32(0) },
             { "createdAt", new BsonDateTime(DateTime.UtcNow) },
         };
         if (!string.IsNullOrWhiteSpace(model.Description))

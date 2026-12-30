@@ -15,18 +15,11 @@ namespace AspApp.Controllers;
 public class AdminController : ControllerBase
 {
     private readonly UserManager<MyIdentityUser> _userManager;
-    //readonly IMongoCollection<BsonDocument> _profileCollection;
-    //readonly Application_DbContext _appDb;
     public AdminController(
         UserManager<MyIdentityUser> userManager
-    //IMongoDatabase mongoDb,
-    //MongoDbConfigs mongoDbConfigs
-    //Application_DbContext appDb
     )
     {
         _userManager = userManager;
-        //_profileCollection = mongoDb.GetCollection<BsonDocument>(mongoDbConfigs.ProfileCollection);
-        //_appDb = appDb;
     }
 
 

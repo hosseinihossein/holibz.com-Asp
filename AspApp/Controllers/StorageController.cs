@@ -105,15 +105,15 @@ public class StorageController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetUserImage([FromQuery][StringLength(36)] string userId)
+    public async Task<IActionResult> GetUserImage([FromQuery] Guid userId)
     {
-        if (!Guid.TryParseExact(userId, "D", out Guid userGuid))
+        if (userId == Guid.Empty)
         {
-            ModelState.AddModelError("User", "Couldn't parse user id!");
-            return BadRequest(ModelState);
+            ModelState.AddModelError(nameof(userId), "User ID cannot be empty.");
+            return ValidationProblem(ModelState);
         }
 
-        string imagePath = _storageManager.UserAvatarPath(userGuid);
+        string imagePath = _storageManager.UserAvatarPath(userId);
         if (System.IO.File.Exists(imagePath))
         {
             return PhysicalFile(imagePath, "application/octet-stream", "avatar", true);
@@ -173,15 +173,15 @@ public class StorageController : ControllerBase
     [HttpDelete]
     [ValidateAntiForgeryToken]
     [Authorize]
-    public async Task<IActionResult> DeleteLibraryImage([FromQuery][StringLength(36)] string libraryId)
+    public async Task<IActionResult> DeleteLibraryImage([FromQuery] Guid libraryId)
     {
-        if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
+        if (libraryId == Guid.Empty)
         {
-            ModelState.AddModelError("User", "Couldn't parse user id!");
-            return BadRequest(ModelState);
+            ModelState.AddModelError(nameof(libraryId), "Library ID cannot be empty.");
+            return ValidationProblem(ModelState);
         }
 
-        if (!Guid.TryParseExact(libraryId, "D", out Guid libGuid))
+        if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
         {
             ModelState.AddModelError("User", "Couldn't parse user id!");
             return BadRequest(ModelState);
@@ -189,7 +189,7 @@ public class StorageController : ControllerBase
 
         //update mongodb
         var idFilter = Builders<BsonDocument>.Filter
-        .Eq("_id", new BsonBinaryData(libGuid, GuidRepresentation.Standard));
+        .Eq("_id", new BsonBinaryData(libraryId, GuidRepresentation.Standard));
 
         var ownerFilter = Builders<BsonDocument>.Filter
         .Eq("ownerId", new BsonBinaryData(userGuid, GuidRepresentation.Standard));
@@ -204,7 +204,7 @@ public class StorageController : ControllerBase
         if (result.IsAcknowledged && result.IsModifiedCountAvailable && result.ModifiedCount > 0)
         {
             //delete file
-            _storageManager.DeleteLibraryImage(userGuid, libGuid);
+            _storageManager.DeleteLibraryImage(userGuid, libraryId);
             return Ok(new { success = true });
         }
 
@@ -212,21 +212,21 @@ public class StorageController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetLibraryImage([FromQuery][StringLength(36)] string userId,
-    [FromQuery][StringLength(36)] string libId)
+    public async Task<IActionResult> GetLibraryImage([FromQuery] Guid userId,
+    [FromQuery] Guid libId)
     {
-        if (!Guid.TryParseExact(userId, "D", out Guid userGuid))
+        if (userId == Guid.Empty)
         {
-            ModelState.AddModelError("User", "Couldn't parse user id!");
-            return BadRequest(ModelState);
+            ModelState.AddModelError(nameof(userId), "User ID cannot be empty.");
+            return ValidationProblem(ModelState);
         }
-        if (!Guid.TryParseExact(libId, "D", out Guid libGuid))
+        if (libId == Guid.Empty)
         {
-            ModelState.AddModelError("Library", "Couldn't parse Library id!");
-            return BadRequest(ModelState);
+            ModelState.AddModelError(nameof(libId), "Library ID cannot be empty.");
+            return ValidationProblem(ModelState);
         }
 
-        string imagePath = _storageManager.LibraryImagePath(userGuid, libGuid);
+        string imagePath = _storageManager.LibraryImagePath(userId, libId);
         if (System.IO.File.Exists(imagePath))
         {
             return PhysicalFile(imagePath, "application/octet-stream", "image", true);
@@ -286,15 +286,15 @@ public class StorageController : ControllerBase
     [HttpDelete]
     [ValidateAntiForgeryToken]
     [Authorize]
-    public async Task<IActionResult> DeleteShelfImage([FromQuery][StringLength(36)] string shelfId)
+    public async Task<IActionResult> DeleteShelfImage([FromQuery] Guid shelfId)
     {
-        if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
+        if (shelfId == Guid.Empty)
         {
-            ModelState.AddModelError("User", "Couldn't parse user id!");
-            return BadRequest(ModelState);
+            ModelState.AddModelError(nameof(shelfId), "Shelf ID cannot be empty.");
+            return ValidationProblem(ModelState);
         }
 
-        if (!Guid.TryParseExact(shelfId, "D", out Guid shelfGuid))
+        if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
         {
             ModelState.AddModelError("User", "Couldn't parse user id!");
             return BadRequest(ModelState);
@@ -302,7 +302,7 @@ public class StorageController : ControllerBase
 
         //update mongodb
         var idFilter = Builders<BsonDocument>.Filter
-        .Eq("_id", new BsonBinaryData(shelfGuid, GuidRepresentation.Standard));
+        .Eq("_id", new BsonBinaryData(shelfId, GuidRepresentation.Standard));
 
         var ownerFilter = Builders<BsonDocument>.Filter
         .Eq("ownerId", new BsonBinaryData(userGuid, GuidRepresentation.Standard));
@@ -317,7 +317,7 @@ public class StorageController : ControllerBase
         if (result.IsAcknowledged && result.IsModifiedCountAvailable && result.ModifiedCount > 0)
         {
             //delete file
-            _storageManager.DeleteShelfImage(userGuid, shelfGuid);
+            _storageManager.DeleteShelfImage(userGuid, shelfId);
             return Ok(new { success = true });
         }
 
@@ -325,21 +325,21 @@ public class StorageController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetShelfImage([FromQuery][StringLength(36)] string userId,
-    [FromQuery][StringLength(36)] string shelfId)
+    public async Task<IActionResult> GetShelfImage([FromQuery] Guid userId,
+    [FromQuery] Guid shelfId)
     {
-        if (!Guid.TryParseExact(userId, "D", out Guid userGuid))
+        if (userId == Guid.Empty)
         {
-            ModelState.AddModelError("User", "Couldn't parse user id!");
-            return BadRequest(ModelState);
+            ModelState.AddModelError(nameof(userId), "User ID cannot be empty.");
+            return ValidationProblem(ModelState);
         }
-        if (!Guid.TryParseExact(shelfId, "D", out Guid shelfGuid))
+        if (shelfId == Guid.Empty)
         {
-            ModelState.AddModelError("Shelf", "Couldn't parse Shelf id!");
-            return BadRequest(ModelState);
+            ModelState.AddModelError(nameof(shelfId), "Shelf ID cannot be empty.");
+            return ValidationProblem(ModelState);
         }
 
-        string imagePath = _storageManager.ShelfImagePath(userGuid, shelfGuid);
+        string imagePath = _storageManager.ShelfImagePath(userId, shelfId);
         if (System.IO.File.Exists(imagePath))
         {
             return PhysicalFile(imagePath, "application/octet-stream", "image", true);
@@ -399,23 +399,23 @@ public class StorageController : ControllerBase
     [HttpDelete]
     [ValidateAntiForgeryToken]
     [Authorize]
-    public async Task<IActionResult> DeleteDocumentImage([FromQuery][StringLength(36)] string documentId)
+    public async Task<IActionResult> DeleteDocumentImage([FromQuery] Guid documentId)
     {
+        if (documentId == Guid.Empty)
+        {
+            ModelState.AddModelError(nameof(documentId), "Document ID cannot be empty.");
+            return ValidationProblem(ModelState);
+        }
+
         if (!Guid.TryParseExact(User.FindFirstValue(ClaimTypes.NameIdentifier), "D", out Guid userGuid))
         {
             ModelState.AddModelError("User", "Couldn't parse user id!");
             return BadRequest(ModelState);
         }
 
-        if (!Guid.TryParseExact(documentId, "D", out Guid docGuid))
-        {
-            ModelState.AddModelError("Document", "Couldn't parse Document id!");
-            return BadRequest(ModelState);
-        }
-
         //update mongodb
         var idFilter = Builders<BsonDocument>.Filter
-        .Eq("_id", new BsonBinaryData(docGuid, GuidRepresentation.Standard));
+        .Eq("_id", new BsonBinaryData(documentId, GuidRepresentation.Standard));
 
         var ownerFilter = Builders<BsonDocument>.Filter
         .Eq("ownerId", new BsonBinaryData(userGuid, GuidRepresentation.Standard));
@@ -430,7 +430,7 @@ public class StorageController : ControllerBase
         if (result.IsAcknowledged && result.IsModifiedCountAvailable && result.ModifiedCount > 0)
         {
             //delete file
-            _storageManager.DeleteDocumentImage(userGuid, docGuid);
+            _storageManager.DeleteDocumentImage(userGuid, documentId);
             return Ok(new { success = true });
         }
 
@@ -438,21 +438,21 @@ public class StorageController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetDocumentImage([FromQuery][StringLength(36)] string userId,
-    [FromQuery][StringLength(36)] string docId)
+    public async Task<IActionResult> GetDocumentImage([FromQuery] Guid userId,
+    [FromQuery] Guid docId)
     {
-        if (!Guid.TryParseExact(userId, "D", out Guid userGuid))
+        if (userId == Guid.Empty)
         {
-            ModelState.AddModelError("User", "Couldn't parse user id!");
-            return BadRequest(ModelState);
+            ModelState.AddModelError(nameof(userId), "User ID cannot be empty.");
+            return ValidationProblem(ModelState);
         }
-        if (!Guid.TryParseExact(docId, "D", out Guid docGuid))
+        if (docId == Guid.Empty)
         {
-            ModelState.AddModelError("Document", "Couldn't parse Document id!");
-            return BadRequest(ModelState);
+            ModelState.AddModelError(nameof(docId), "Document ID cannot be empty.");
+            return ValidationProblem(ModelState);
         }
 
-        string imagePath = _storageManager.DocumentImagePath(userGuid, docGuid);
+        string imagePath = _storageManager.DocumentImagePath(userId, docId);
         if (System.IO.File.Exists(imagePath))
         {
             return PhysicalFile(imagePath, "application/octet-stream", "image", true);
@@ -543,21 +543,23 @@ public class StorageController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetElementFile([FromQuery][StringLength(36)] string userId,
-    [FromQuery][StringLength(36)] string elementId, [FromQuery][StringLength(64)] string fileName)
+    public async Task<IActionResult> GetElementFile(
+        [FromQuery] Guid userId,
+        [FromQuery] Guid elementId,
+        [FromQuery][StringLength(64)] string fileName)
     {
-        if (!Guid.TryParseExact(userId, "D", out Guid userGuid))
+        if (userId == Guid.Empty)
         {
-            ModelState.AddModelError("User", "Couldn't parse user id!");
-            return BadRequest(ModelState);
+            ModelState.AddModelError(nameof(userId), "User ID cannot be empty.");
+            return ValidationProblem(ModelState);
         }
-        if (!Guid.TryParseExact(elementId, "D", out Guid elmntGuid))
+        if (elementId == Guid.Empty)
         {
-            ModelState.AddModelError("Element", "Couldn't parse Element id!");
-            return BadRequest(ModelState);
+            ModelState.AddModelError(nameof(elementId), "Element ID cannot be empty.");
+            return ValidationProblem(ModelState);
         }
 
-        string filePath = _storageManager.ElementFilePath(userGuid, elmntGuid, fileName);
+        string filePath = _storageManager.ElementFilePath(userId, elementId, fileName);
         if (System.IO.File.Exists(filePath))
         {
             return PhysicalFile(filePath, "application/octet-stream", fileName, true);
